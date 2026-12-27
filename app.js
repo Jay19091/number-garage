@@ -109,7 +109,7 @@ function play(id) {
   const bar = el('<header class="bar"></header>');
   const back = roundButton('home', t().ui.back);
   const repeat = roundButton('speaker', t().ui.repeat, 'speak');
-  const lights = el(`<div class="lights">${'<span class="lamp"></span>'.repeat(ROUNDS)}</div>`);
+  const lights = el(`<div class="lights">${Progress.range().map(n => `<span class="lamp" data-n="${n}">${digit(n, { color: 'currentColor', width: 44 })}</span>`).join('')}</div>`);
   const stage = el('<div class="stage"></div>');
   bar.append(back, lights, repeat);
   show('game', bar, stage);
@@ -124,7 +124,6 @@ function play(id) {
 async function celebrate(id) {
   const current = game;
   const sticker = Progress.addSticker();
-  const levelUp = Progress.tryAdvance();
   const panel = el(`<div class="prize"><div class="rays"></div><div class="prize-car">${vehicle(sticker)}</div></div>`);
   const actions = el('<div class="prize-actions"></div>');
   const again = roundButton('again', t().ui.again, 'go');
@@ -138,7 +137,6 @@ async function celebrate(id) {
   confetti(60);
   await current.say(t().done);
   await current.say(t().sticker(sticker));
-  if (levelUp) await current.say(t().newNumbers);
 }
 
 function stickers() {
@@ -195,7 +193,7 @@ function parents() {
 
   const test = el(`<button class="text-btn">${ui.test}</button>`);
   test.addEventListener('click', () => Voice.say(t().hello));
-  const numbers = row(ui.numbers, segments('range', [['auto', ui.auto], ['0', '1–3'], ['1', '0–5'], ['2', '0–10']]), el(`<p>${ui.autoHelp}</p>`));
+  const numbers = row(ui.numbers, segments('range', [['2', '0–10'], ['1', '0–5'], ['0', '1–3']]), el(`<p>${ui.rangeHelp}</p>`));
   const voice = row(ui.voice, segments('voice', [[true, ui.on], [false, ui.off]]), test);
   if (!Voice.find(s.lang)) voice.append(el(`<p class="warn">${ui.noVoice}</p>`));
 

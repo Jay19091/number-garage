@@ -58,8 +58,6 @@ function near(node, x, y, margin = 30) {
   return x > r.left - margin && x < r.right + margin && y > r.top - margin && y < r.bottom + margin;
 }
 
-const ROUNDS = 5;
-
 class Game {
   constructor(id, stage, lamps) {
     this.id = id;
@@ -70,7 +68,7 @@ class Game {
     this.dead = false;
     this.prompt = '';
     this.last = null;
-    this.item = null;
+    this.kinds = [];
   }
 
   // Once the game is closed, wait() and say() never resolve, so its rounds simply stop.
@@ -111,13 +109,13 @@ class Game {
   }
 
   next() {
-    this.last = Progress.pick(this.last);
+    this.last = this.deck[0];
     return this.last;
   }
 
   vehicleKind() {
-    this.item = randomOf(VEHICLE_IDS.filter(id => id !== this.item));
-    return this.item;
+    if (!this.kinds.length) this.kinds = shuffle(VEHICLE_IDS);
+    return this.kinds.pop();
   }
 
   praise() {
@@ -133,14 +131,20 @@ class Game {
     }
   }
 
+  light() {
+    this.lamps.forEach(l => l.classList.toggle('lit', !this.deck.includes(Number(l.dataset.n))));
+  }
+
   async run(finish) {
-    for (this.round = 0; this.round < ROUNDS; this.round++) {
+    this.deck = Progress.deck(this.id);
+    this.light();
+    for (this.round = 0; this.deck.length; this.round++) {
       this.busy = true;
       if (this.id !== 'meet') this.stage.replaceChildren();
-      this.lamps[this.round].classList.add('now');
-      await GAMES[this.id](this);
-      this.lamps[this.round].className = 'lamp lit';
-      await this.wait(500);
+      const played = await GAMES[this.id](this);
+      this.deck = Progress.finish(this.id, played);
+      this.light();
+      await this.wait(400);
     }
     finish();
   }
@@ -188,23 +192,28 @@ function trackPoint(path, length, s) {
 const GAMES = {
   async meet(g) {
     const range = Progress.range();
-    if (!g.ui) {
+    const opening = !g.ui;
+    if (opening) {
       const garage = el(`<button class="garage" aria-label="${t().ui.go}"><span class="roof"><span class="plate"></span></span><span class="bay"><span class="parked"></span><span class="door"></span></span></button>`);
       const strip = el('<div class="strip"></div>');
-      g.ui = { garage, strip, cards: range.map(numberCard), seen: new Set(), pick: null };
+      g.ui = { garage, strip, cards: range.map(numberCard), pick: null };
       strip.append(...g.ui.cards);
-      g.ui.cards.forEach(c => onPress(c, () => g.ui.pick?.(Number(c.dataset.n))));
+      g.ui.cards.forEach(c => onPress(c, () => { if (!c.classList.contains('seen')) g.ui.pick?.(Number(c.dataset.n)); }));
       onPress(garage, () => g.ui.pick?.(g.ui.hint));
       g.stage.append(garage, strip);
     }
-    const { garage, cards, seen } = g.ui;
+    const { garage, cards } = g.ui;
     const plate = garage.querySelector('.plate');
     const door = garage.querySelector('.door');
     const parked = garage.querySelector('.parked');
 
-    g.ui.hint = range.find(n => !seen.has(n)) ?? Progress.pick(g.last);
-    cards.forEach(c => c.classList.toggle('glow', Number(c.dataset.n) === g.ui.hint));
-    if (g.round === 0) {
+    g.ui.hint = g.deck[0];
+    cards.forEach(c => {
+      const n = Number(c.dataset.n);
+      c.classList.toggle('glow', n === g.ui.hint);
+      c.classList.toggle('seen', !g.deck.includes(n));
+    });
+    if (opening) {
       plate.innerHTML = door.innerHTML = digit(g.ui.hint);
       g.ask(t().tapNumber);
     } else {
@@ -218,7 +227,6 @@ const GAMES = {
     g.ui.pick = null;
     g.busy = true;
     g.last = n;
-    seen.add(n);
     cards.forEach(c => {
       c.classList.remove('glow');
       c.classList.toggle('chosen', Number(c.dataset.n) === n);
@@ -241,6 +249,7 @@ const GAMES = {
     if (n) Sound.honk();
     await g.say(n ? t().count(n, kind) : `${t().count(0, 'car')} ${t().empty}`);
     cards.forEach(c => c.classList.remove('chosen'));
+    return [n];
   },
 
   async count(g) {
@@ -284,6 +293,7 @@ const GAMES = {
     Sound.right();
     await g.say(t().count(n, kind));
     await g.praise();
+    return [n];
   },
 
   async trace(g) {
@@ -402,9 +412,14 @@ const GAMES = {
     const kind = g.vehicleKind();
     const tray = board.querySelector('.tray');
     tray.innerHTML = Array.from({ length: n }, () => `<span class="spot-car">${vehicle(kind)}</span>`).join('');
-    await g.say(t().number(n));
-    await g.countAloud([...tray.children]);
-    await g.praise();
+    for (const car of tray.children) {
+      car.classList.add('shown');
+      replay(car, 'hop');
+      Sound.tap();
+      await g.wait(170);
+    }
+    await g.say(t().count(n, kind));
+    return [n];
   },
 
   async pop(g) {
@@ -425,6 +440,7 @@ const GAMES = {
     Sound.right();
     await g.say(t().number(n));
     await g.praise();
+    return [n];
   },
 
   async load(g) {
@@ -480,20 +496,19 @@ const GAMES = {
     }));
     Progress.record(n, misses === 0);
     Sound.right();
-    await g.countAloud([...bed.children]);
     await g.say(t().count(n, 'crate'));
     Sound.honk();
     lorry.classList.add('drive-right');
     await g.praise();
     await g.wait(500);
+    return [n];
   },
 
   async train(g) {
-    const range = Progress.range();
-    const length = [[3, 3, 3, 3, 3], [3, 4, 4, 5, 6], [4, 5, 5, 6, 11]][Progress.stage()][g.round];
-    const first = Math.floor(Math.random() * (range.length - length + 1));
-    const numbers = range.slice(first, first + length);
-    const columns = length + 1 <= 7 ? length + 1 : 6;
+    // Trains of three or four wagons that together use every number once.
+    const numbers = g.deck.slice(0, g.deck.length % 3 ? 4 : 3);
+    const length = numbers.length;
+    const columns = length + 1;
     const view = el(`<div class="station" style="--cols:${columns}"><div class="train"><div class="cell engine">${vehicle('loco')}</div>${numbers.map(() => '<div class="cell slot"></div>').join('')}</div><div class="siding"></div></div>`);
     const slots = [...view.querySelectorAll('.slot')];
     const siding = view.querySelector('.siding');
@@ -567,5 +582,6 @@ const GAMES = {
     train.classList.add('drive-left');
     await g.praise();
     await g.wait(600);
+    return numbers;
   }
 };

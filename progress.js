@@ -1,6 +1,7 @@
 'use strict';
 
-const STAGES = [[1, 2, 3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]];
+const RANGES = [[1, 2, 3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]];
+const IN_ORDER = ['meet', 'trace', 'train'];
 const STORE_KEY = 'number-garage-v1';
 
 const randomOf = list => list[Math.floor(Math.random() * list.length)];
@@ -22,9 +23,9 @@ const Progress = {
       lang: (navigator.language || '').startsWith('de') ? 'de' : 'en',
       sound: true,
       voice: true,
-      range: 'auto',
-      stage: 0,
-      stats: Array.from({ length: 11 }, () => ({ seen: 0, ok: 0, recent: [] })),
+      range: '2',
+      decks: {},
+      stats: Array.from({ length: 11 }, () => ({ seen: 0, ok: 0 })),
       stickers: {}
     };
   },
@@ -37,14 +38,16 @@ const Progress = {
       if (['en', 'de'].includes(saved.lang)) s.lang = saved.lang;
       if (typeof saved.sound === 'boolean') s.sound = saved.sound;
       if (typeof saved.voice === 'boolean') s.voice = saved.voice;
-      if (['auto', '0', '1', '2'].includes(saved.range)) s.range = saved.range;
-      if ([0, 1, 2].includes(saved.stage)) s.stage = saved.stage;
+      if (['0', '1', '2'].includes(saved.range)) s.range = saved.range;
+      const allowed = RANGES[s.range];
+      Object.entries(saved.decks || {}).forEach(([id, deck]) => {
+        if (Array.isArray(deck)) s.decks[id] = [...new Set(deck)].filter(n => allowed.includes(n));
+      });
       s.stats.forEach((stat, n) => {
         const old = saved.stats?.[n];
         if (!old) return;
         stat.seen = Number(old.seen) || 0;
         stat.ok = Number(old.ok) || 0;
-        stat.recent = Array.isArray(old.recent) ? old.recent.slice(-6).map(v => (v ? 1 : 0)) : [];
       });
       VEHICLE_IDS.forEach(id => {
         const count = Number(saved.stickers?.[id]);
@@ -60,26 +63,25 @@ const Progress = {
 
   set(key, value) {
     this.state[key] = value;
+    if (key === 'range') this.state.decks = {};
     this.save();
   },
 
-  stage() {
-    return this.state.range === 'auto' ? this.state.stage : Number(this.state.range);
-  },
-
   range() {
-    return STAGES[this.stage()];
+    return RANGES[this.state.range];
   },
 
-  pick(previous) {
-    const pool = this.range().filter(n => n !== previous);
-    const weights = pool.map(n => {
-      const { recent, ok } = this.state.stats[n];
-      const misses = recent.filter(v => !v).length;
-      return 1 + misses * 1.5 + (ok < 3 ? 2 : 0);
-    });
-    let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
-    return pool.find((_, i) => (roll -= weights[i]) < 0) ?? pool[pool.length - 1];
+  // Numbers still to play in this game; saved, so leaving early does not bring back finished ones.
+  deck(id) {
+    const { decks } = this.state;
+    if (!decks[id]?.length) decks[id] = IN_ORDER.includes(id) ? [...this.range()] : shuffle(this.range());
+    return decks[id];
+  },
+
+  finish(id, numbers) {
+    this.state.decks[id] = this.state.decks[id].filter(n => !numbers.includes(n));
+    this.save();
+    return this.state.decks[id];
   },
 
   options(n) {
@@ -92,22 +94,7 @@ const Progress = {
     const stat = this.state.stats[n];
     stat.seen++;
     if (firstTry) stat.ok++;
-    stat.recent = [...stat.recent, firstTry ? 1 : 0].slice(-6);
     this.save();
-  },
-
-  tryAdvance() {
-    const s = this.state;
-    if (s.range !== 'auto' || s.stage >= 2) return false;
-    const ready = STAGES[s.stage].every(n => {
-      const { ok, recent } = s.stats[n];
-      return ok >= 3 && recent.slice(-4).filter(Boolean).length >= 3;
-    });
-    if (ready) {
-      s.stage++;
-      this.save();
-    }
-    return ready;
   },
 
   addSticker() {

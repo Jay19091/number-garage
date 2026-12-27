@@ -76,10 +76,9 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .round-btn.speak { background: #c2570c; }
 .round-btn:active, .card:active, .number-card:active { filter: brightness(.94); }
 
-.lights { display: flex; gap: 12px; padding: 12px 18px; border-radius: 40px; background: #3c4354; }
-.lamp { width: 30px; height: 30px; border-radius: 50%; background: #6b7488; }
-.lamp.now { background: #ffd45c; animation: pulse 1.4s ease-in-out infinite; }
-.lamp.lit { background: #5fe08a; box-shadow: 0 0 12px #5fe08a; }
+.lights { display: flex; gap: 5px; padding: 8px 12px; border-radius: 40px; background: #3c4354; }
+.lamp { width: 40px; height: 40px; padding: 8px; border-radius: 50%; background: #596175; color: #c3cad8; }
+.lamp.lit { background: var(--green); color: #fff; box-shadow: 0 0 10px #5fe08a; animation: hop .4s; }
 
 /* Splash and home */
 .splash { align-items: center; justify-content: center; }
@@ -127,6 +126,7 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .garage.open .door { transform: translateY(-102%); }
 .strip { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 1130px; }
 .strip .number-card { width: 90px; height: 98px; padding: 14px; border-radius: 22px; }
+.strip .seen { opacity: .3; }
 .strip .chosen { background: #fff3c4; outline: 6px solid #ffd45c; }
 
 /* Count */
