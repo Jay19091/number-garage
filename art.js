@@ -16,9 +16,18 @@ const DIGITS = [
   { w: 330, s: ['M30 88L84 34L84 250', 'M218 30C163 30 148 85 148 140C148 195 163 250 218 250C273 250 288 195 288 140C288 85 273 30 218 30'] }
 ];
 
-function digit(n, { color = NUM_COLORS[n], width = 38, attrs = '' } = {}) {
-  const d = DIGITS[n];
-  return `<svg class="digit" viewBox="0 0 ${d.w} 280" ${attrs} fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.s.map(p => `<path d="${p}"/>`).join('')}</svg>`;
+const numColor = n => NUM_COLORS[n > 10 ? n - 10 : n];
+
+function digitShape(n) {
+  const paths = v => DIGITS[v].s.map(p => `<path d="${p}"/>`).join('');
+  if (n <= 10) return { w: DIGITS[n].w, inner: paths(n) };
+  const [tens, shift, w] = n < 20 ? [1, -30, 330] : [2, 0, 395];
+  return { w, inner: `<g transform="translate(${shift} 0)">${paths(tens)}</g><g transform="translate(${w - 206} 0)">${paths(n % 10)}</g>` };
+}
+
+function digit(n, { color = numColor(n), width = 38, attrs = '' } = {}) {
+  const { w, inner } = digitShape(n);
+  return `<svg class="digit" viewBox="0 0 ${w} 280" ${attrs} fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 }
 
 const svg = (box, inner, cls = '') => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${inner}</svg>`;
@@ -111,10 +120,19 @@ const topCar = () =>
 const dots = n => svg('0 0 210 86', Array.from({ length: 10 }, (_, i) =>
   `<circle cx="${23 + (i % 5) * 41}" cy="${22 + Math.floor(i / 5) * 42}" r="16" fill="${i < n ? NUM_COLORS[n] : '#fff'}" stroke="${i < n ? NUM_COLORS[n] : '#c9d2e0'}" stroke-width="3"/>`).join(''), 'dots');
 
+const TALKER = `<rect x="22" y="140" width="32" height="34" rx="9" fill="#2c3240"/><rect x="146" y="140" width="32" height="34" rx="9" fill="#2c3240"/>
+  <path d="M42 72L56 24Q60 12 74 12H126Q140 12 144 24L158 72Z" fill="#c9322a"/><rect x="10" y="66" width="180" height="90" rx="26" fill="#e8453c"/>
+  <path d="M54 70L66 28Q68 22 76 22H124Q132 22 134 28L146 70Z" fill="${GLASS}"/>
+  <circle cx="82" cy="50" r="17" fill="#fff"/><circle cx="118" cy="50" r="17" fill="#fff"/><circle cx="84" cy="52" r="8" fill="#20242e"/><circle cx="116" cy="52" r="8" fill="#20242e"/>
+  <circle cx="34" cy="98" r="14" fill="#ffe27a"/><circle cx="166" cy="98" r="14" fill="#ffe27a"/>
+  <g class="mouth"><ellipse cx="100" cy="116" rx="34" ry="24" fill="#5d1512"/><ellipse cx="100" cy="130" rx="20" ry="9" fill="#ff8f8f"/></g>`;
+const talker = () => svg('0 0 200 180', TALKER, 'talker');
+
 const ICONS = {
   home: svg('0 0 60 60', '<path d="M8 30L30 10L52 30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 30V50H45V30L30 17Z" fill="#fff"/><rect x="25" y="35" width="10" height="15" rx="2" fill="#1f6fd6"/>'),
   speaker: svg('0 0 60 60', '<path d="M8 23H19L33 11V49L19 37H8Z" fill="#fff"/><path d="M40 22Q46 30 40 38M46 15Q57 30 46 45" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
-  again: svg('0 0 60 60', '<path d="M46 20A19 19 0 1 0 49 34" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M50 8V25H33Z" fill="#fff"/>'),
+  next: svg('0 0 60 60', '<path d="M8 30H48M32 13L49 30L32 47" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'),
+  check: svg('0 0 60 60', '<path d="M10 32L25 47L51 15" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'),
   go: svg('0 0 60 60', '<path d="M18 11L49 30L18 49Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'),
   gear: svg('0 0 60 60', `<g fill="#5b6475">${[0, 45, 90, 135].map(a => `<rect x="25" y="6" width="10" height="48" rx="3" transform="rotate(${a} 30 30)"/>`).join('')}<circle cx="30" cy="30" r="17"/></g><circle cx="30" cy="30" r="8" fill="#fff"/>`),
   garage: svg('0 0 60 60', '<path d="M5 26L30 8L55 26V52H5Z" fill="#e8453c"/><rect x="12" y="29" width="36" height="23" fill="#fff"/><path d="M17 47V41L22 34H38L43 41V47Z" fill="#1f6fd6"/><circle cx="23" cy="47" r="4" fill="#20242e"/><circle cx="37" cy="47" r="4" fill="#20242e"/>'),
@@ -126,6 +144,7 @@ const at = (x, y, w, h, box, inner) => `<svg x="${x}" y="${y}" width="${w}" heig
 const nested = (n, x, y, w, h) => digit(n, { attrs: `x="${x}" y="${y}" width="${w}" height="${h}"` });
 
 const CARD_ART = {
+  say: () => svg('0 0 200 130', `${at(0, 26, 114, 103, '0 0 200 180', TALKER)}<path d="M116 82L104 100L132 88Z" fill="#cdeefc"/><rect x="108" y="4" width="88" height="86" rx="24" fill="#cdeefc"/>${nested(4, 126, 14, 52, 66)}`),
   meet: () => svg('0 0 200 130', `<path d="M14 48L100 6L186 48V126H14Z" fill="#e8453c"/><rect x="30" y="54" width="140" height="72" fill="#fff"/>${nested(1, 36, 64, 40, 54)}${nested(2, 80, 64, 40, 54)}${nested(3, 124, 64, 40, 54)}`),
   count: () => svg('0 0 200 130', at(4, 4, 96, 62, '0 0 120 80', VEHICLES.car()) + at(100, 4, 96, 62, '0 0 120 80', VEHICLES.taxi()) + at(52, 66, 96, 62, '0 0 120 80', VEHICLES.police())),
   trace: () => svg('0 0 200 130', `<svg x="50" y="2" width="100" height="126" viewBox="0 0 200 280" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${DIGITS[2].s[0]}" stroke="#4a5264" stroke-width="54"/><path d="${DIGITS[2].s[0]}" stroke="#fff" stroke-width="5" stroke-dasharray="16 16"/><g transform="translate(163 102) rotate(100)">${topCar()}</g></svg>`),

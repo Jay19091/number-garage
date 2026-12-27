@@ -109,7 +109,8 @@ function play(id) {
   const bar = el('<header class="bar"></header>');
   const back = roundButton('home', t().ui.back);
   const repeat = roundButton('speaker', t().ui.repeat, 'speak');
-  const lights = el(`<div class="lights">${Progress.range().map(n => `<span class="lamp" data-n="${n}">${digit(n, { color: 'currentColor', width: 44 })}</span>`).join('')}</div>`);
+  const numbers = Progress.range(id);
+  const lights = el(`<div class="lights${numbers.length > 11 ? ' many' : ''}">${numbers.map(n => `<span class="lamp" data-n="${n}">${digit(n, { color: 'currentColor', width: 44 })}</span>`).join('')}</div>`);
   const stage = el('<div class="stage"></div>');
   bar.append(back, lights, repeat);
   show('game', bar, stage);
@@ -126,11 +127,13 @@ async function celebrate(id) {
   const sticker = Progress.addSticker();
   const panel = el(`<div class="prize"><div class="rays"></div><div class="prize-car">${vehicle(sticker)}</div></div>`);
   const actions = el('<div class="prize-actions"></div>');
-  const again = roundButton('again', t().ui.again, 'go');
+  const ids = Object.keys(GAMES);
+  const nextId = ids[(ids.indexOf(id) + 1) % ids.length];
+  const next = el(`<button class="next-game" aria-label="${t().ui.next}: ${t().games[nextId]}"><span class="next-art">${CARD_ART[nextId]()}</span><span class="next-arrow">${ICONS.next}</span></button>`);
   const back = roundButton('home', t().ui.back);
-  onPress(again, () => play(id));
+  onPress(next, () => play(nextId));
   onPress(back, () => home());
-  actions.append(back, again);
+  actions.append(back, next);
   overlay.replaceChildren(panel, actions);
   overlay.hidden = false;
   Sound.fanfare();

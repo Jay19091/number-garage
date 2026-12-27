@@ -19,8 +19,10 @@ const ITEMS = {
 
 const capital = s => s[0].toUpperCase() + s.slice(1);
 const NUMS = {
-  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
-  de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
+  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
+  de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn',
+    'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig']
 };
 const einNominative = { m: 'ein', n: 'ein', f: 'eine' };
 const einAccusative = { m: 'einen', n: 'ein', f: 'eine' };
@@ -37,10 +39,12 @@ const TEXT = {
   en: {
     hello: "Hello! Let's play with numbers!",
     home: 'What do you want to play?',
-    games: { meet: 'Meet the numbers', count: 'Count the cars', trace: 'Draw the numbers', pop: 'Pop the balloons', load: 'Load the truck', train: 'Number train' },
+    games: { meet: 'Meet the numbers', say: 'Say the numbers', count: 'Count the cars', trace: 'Draw the numbers', pop: 'Pop the balloons', load: 'Load the truck', train: 'Number train' },
     number: n => `${capital(NUMS.en[n])}!`,
     count: (n, id) => `${capital(enCount(n, id))}!`,
     tapNumber: 'Tap a number!',
+    listen: 'Listen!',
+    yourTurn: 'Now you say it!',
     empty: 'The garage is empty!',
     tapEach: id => `Tap every ${ITEMS[id].en[0]}!`,
     howMany: id => `How many ${ITEMS[id].en[1]}?`,
@@ -58,9 +62,9 @@ const TEXT = {
     garage: 'This is your garage!',
     garageEmpty: 'Play a game to win a car!',
     ui: {
-      title: 'For parents', close: 'Close', hold: 'Hold for 3 seconds', start: 'Start', back: 'Home', repeat: 'Hear it again', again: 'Play again', go: 'Go', garage: 'My garage',
+      title: 'For parents', close: 'Close', hold: 'Hold for 3 seconds', start: 'Start', back: 'Home', repeat: 'Hear it again', next: 'Next game', said: 'I said it', go: 'Go', garage: 'My garage',
       numbers: 'Numbers', sound: 'Sound effects', voice: 'Voice', test: 'Test voice', on: 'On', off: 'Off',
-      rangeHelp: 'Each game uses every number once. If he stops early, it continues where he left off.',
+      rangeHelp: 'Each game uses every number once. If he stops early, it continues where he left off. With 0–10, Count the cars goes up to 20.',
       progress: 'Right first time', none: 'not played yet', of: (a, b) => `${a} of ${b}`,
       noVoice: 'No English voice was found. Add one in iPad Settings → Accessibility → Spoken Content → Voices.',
       reset: 'Reset progress', confirm: 'Really delete? Tap again', cleared: 'Progress deleted',
@@ -70,10 +74,12 @@ const TEXT = {
   de: {
     hello: 'Hallo! Wir spielen mit Zahlen!',
     home: 'Was möchtest du spielen?',
-    games: { meet: 'Zahlen kennenlernen', count: 'Autos zählen', trace: 'Zahlen malen', pop: 'Luftballons', load: 'Lastwagen beladen', train: 'Zahlenzug' },
+    games: { meet: 'Zahlen kennenlernen', say: 'Zahlen sprechen', count: 'Autos zählen', trace: 'Zahlen malen', pop: 'Luftballons', load: 'Lastwagen beladen', train: 'Zahlenzug' },
     number: n => `${capital(NUMS.de[n])}!`,
     count: (n, id) => `${capital(deCount(n, id))}!`,
     tapNumber: 'Tippe auf eine Zahl!',
+    listen: 'Hör zu!',
+    yourTurn: 'Jetzt sagst du es!',
     empty: 'Die Garage ist leer!',
     tapEach: id => `Tippe auf ${jedAccusative[ITEMS[id].de[2]]} ${ITEMS[id].de[0]}!`,
     howMany: id => `Wie viele ${ITEMS[id].de[1]} sind das?`,
@@ -91,9 +97,9 @@ const TEXT = {
     garage: 'Das ist deine Garage!',
     garageEmpty: 'Spiel ein Spiel und gewinne ein Auto!',
     ui: {
-      title: 'Für Eltern', close: 'Schließen', hold: '3 Sekunden halten', start: 'Start', back: 'Startseite', repeat: 'Noch einmal hören', again: 'Noch einmal spielen', go: 'Los', garage: 'Meine Garage',
+      title: 'Für Eltern', close: 'Schließen', hold: '3 Sekunden halten', start: 'Start', back: 'Startseite', repeat: 'Noch einmal hören', next: 'Nächstes Spiel', said: 'Ich habe es gesagt', go: 'Los', garage: 'Meine Garage',
       numbers: 'Zahlen', sound: 'Geräusche', voice: 'Stimme', test: 'Stimme testen', on: 'An', off: 'Aus',
-      rangeHelp: 'Jedes Spiel nutzt jede Zahl genau einmal. Hört er früher auf, geht es dort weiter.',
+      rangeHelp: 'Jedes Spiel nutzt jede Zahl genau einmal. Hört er früher auf, geht es dort weiter. Bei 0–10 geht „Autos zählen“ bis 20.',
       progress: 'Beim ersten Mal richtig', none: 'noch nicht gespielt', of: (a, b) => `${a} von ${b}`,
       noVoice: 'Keine deutsche Stimme gefunden. In den iPad-Einstellungen unter Bedienungshilfen → Gesprochene Inhalte → Stimmen hinzufügen.',
       reset: 'Fortschritt löschen', confirm: 'Wirklich löschen? Noch einmal tippen', cleared: 'Fortschritt gelöscht',
@@ -130,7 +136,7 @@ const Voice = {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   },
 
-  say(text) {
+  say(text, rate = 0.88) {
     this.stop();
     const id = this.id;
     const { lang, voice } = Progress.state;
@@ -140,7 +146,7 @@ const Voice = {
       const u = new SpeechSynthesisUtterance(text);
       u.voice = chosen;
       u.lang = chosen.lang;
-      u.rate = 0.88;
+      u.rate = rate;
       u.pitch = 1.1;
       // iOS sometimes never fires onend.
       const guard = setTimeout(resolve, 1800 + text.length * 110);

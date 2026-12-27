@@ -76,9 +76,9 @@ class Game {
     return new Promise(r => setTimeout(() => { if (!this.dead) r(); }, ms));
   }
 
-  say(text) {
+  say(text, rate) {
     this.quietIdle();
-    return new Promise(r => Voice.say(text).then(() => { if (!this.dead) r(); }));
+    return new Promise(r => Voice.say(text, rate).then(() => { if (!this.dead) r(); }));
   }
 
   ask(text) {
@@ -252,12 +252,55 @@ const GAMES = {
     return [n];
   },
 
+  async say(g) {
+    const n = g.next();
+    const view = el(`<div class="speaking"><div class="speaking-row">${talker()}<button class="bubble" aria-label="${t().ui.repeat}">${digit(n)}</button></div>
+      <div class="speaking-row"><div class="sign">${dots(n)}</div><button class="round-btn go said" aria-label="${t().ui.said}">${ICONS.check}</button></div></div>`);
+    g.stage.append(view);
+    const word = t().number(n);
+    const speak = async rate => {
+      view.classList.add('talking');
+      await g.say(word, rate);
+      view.classList.remove('talking');
+    };
+    const yourTurn = () => {
+      view.classList.add('your-turn');
+      g.prompt = word;
+      g.busy = false;
+      g.armIdle();
+    };
+    g.reminders = 0;
+
+    if (g.round === 0) await g.say(t().listen);
+    await speak(0.5);
+    await g.wait(250);
+    await speak();
+    await g.say(t().yourTurn);
+    onPress(view.querySelector('.bubble'), async () => {
+      if (g.busy) return;
+      g.busy = true;
+      view.classList.remove('your-turn');
+      await speak(0.5);
+      yourTurn();
+    });
+    const said = new Promise(resolve => onPress(view.querySelector('.said'), () => { if (!g.busy) resolve(); }));
+    yourTurn();
+    await said;
+    g.busy = true;
+    view.classList.remove('your-turn');
+    Sound.right();
+    replay(view.querySelector('.bubble'), 'cheer');
+    await speak();
+    await g.praise();
+    return [n];
+  },
+
   async count(g) {
     const n = g.next();
-    const max = Math.max(...Progress.range());
-    const spots = max <= 3 ? 3 : max <= 5 ? 6 : 10;
+    const max = Math.max(...Progress.range('count'));
+    const spots = max <= 3 ? 3 : max <= 5 ? 6 : n <= 10 ? 10 : 20;
     const kind = g.vehicleKind();
-    const lot = el(`<div class="lot" style="--cols:${columnsFor(spots)}">${Array.from({ length: spots }, (_, i) =>
+    const lot = el(`<div class="lot${spots === 20 ? ' twenty' : ''}" style="--cols:${columnsFor(spots)}">${Array.from({ length: spots }, (_, i) =>
       `<div class="spot">${i < n ? `<button class="parked-car" aria-label="${ITEMS[kind][Progress.state.lang][0]}">${vehicle(kind)}<span class="badge"></span></button>` : ''}</div>`).join('')}</div>`);
     const choices = el('<div class="choices"></div>');
     g.stage.append(lot, choices);
@@ -284,7 +327,7 @@ const GAMES = {
       })));
     }
 
-    const cards = Progress.options(n).map(numberCard);
+    const cards = Progress.options(n, 'count').map(numberCard);
     choices.append(...cards);
     g.ask(t().howMany(kind));
     const right = await answer(g, cards, n);
