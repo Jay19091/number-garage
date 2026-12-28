@@ -26,6 +26,7 @@ const Progress = {
       lang: (navigator.language || '').startsWith('de') ? 'de' : 'en',
       sound: true,
       voice: true,
+      mic: true,
       range: '3',
       decks: {},
       stats: Array.from({ length: 21 }, () => ({ seen: 0, ok: 0 })),
@@ -41,6 +42,7 @@ const Progress = {
       if (['en', 'de'].includes(saved.lang)) s.lang = saved.lang;
       if (typeof saved.sound === 'boolean') s.sound = saved.sound;
       if (typeof saved.voice === 'boolean') s.voice = saved.voice;
+      if (typeof saved.mic === 'boolean') s.mic = saved.mic;
       const current = saved.version === SAVE_VERSION;
       // Before version 3, '2' was the default and the largest range; those players move on to 0-20.
       if (['0', '1', '3'].includes(saved.range) || (current && saved.range === '2')) s.range = saved.range;
@@ -116,8 +118,8 @@ const Progress = {
   },
 
   reset() {
-    const { lang, sound, voice } = this.state;
-    this.state = { ...this.fresh(), lang, sound, voice };
+    const { lang, sound, voice, mic } = this.state;
+    this.state = { ...this.fresh(), lang, sound, voice, mic };
     this.save();
   }
 };

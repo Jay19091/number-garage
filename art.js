@@ -135,6 +135,7 @@ const ICONS = {
   home: svg('0 0 60 60', '<path d="M8 30L30 10L52 30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 30V50H45V30L30 17Z" fill="#fff"/><rect x="25" y="35" width="10" height="15" rx="2" fill="#1f6fd6"/>'),
   speaker: svg('0 0 60 60', '<path d="M8 23H19L33 11V49L19 37H8Z" fill="#fff"/><path d="M40 22Q46 30 40 38M46 15Q57 30 46 45" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
   next: svg('0 0 60 60', '<path d="M8 30H48M32 13L49 30L32 47" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'),
+  mic: svg('0 0 60 60', '<rect x="21" y="5" width="18" height="31" rx="9" fill="#fff"/><path d="M12 27Q12 44 30 44Q48 44 48 27M30 44V55M20 55H40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
   check: svg('0 0 60 60', '<path d="M10 32L25 47L51 15" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'),
   go: svg('0 0 60 60', '<path d="M18 11L49 30L18 49Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'),
   gear: svg('0 0 60 60', `<g fill="#5b6475">${[0, 45, 90, 135].map(a => `<rect x="25" y="6" width="10" height="48" rx="3" transform="rotate(${a} 30 30)"/>`).join('')}<circle cx="30" cy="30" r="17"/></g><circle cx="30" cy="30" r="8" fill="#fff"/>`),

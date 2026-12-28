@@ -199,6 +199,8 @@ function parents() {
   const numbers = row(ui.numbers, segments('range', [['3', '0–20'], ['2', '0–10'], ['1', '0–5'], ['0', '1–3']]), el(`<p>${ui.rangeHelp}</p>`));
   const voice = row(ui.voice, segments('voice', [[true, ui.on], [false, ui.off]]), test);
   if (!Voice.find(s.lang)) voice.append(el(`<p class="warn">${ui.noVoice}</p>`));
+  const mic = row(ui.mic, segments('mic', [[true, ui.on], [false, ui.off]]), el(`<p>${ui.micHelp}</p>`));
+  if (Mic.blocked) mic.append(el(`<p class="warn">${ui.micBlocked}</p>`));
 
   const table = el(`<div class="results">${s.stats.map(({ seen, ok }, n) =>
     `<div class="result"><span class="result-n">${digit(n)}</span><span class="track"><i style="width:${seen ? Math.round(ok / seen * 100) : 0}%"></i></span><span>${seen ? ui.of(ok, seen) : ui.none}</span></div>`).join('')}</div>`);
@@ -221,7 +223,7 @@ function parents() {
   });
 
   const body = el('<div class="parent-body"></div>');
-  body.append(numbers, row(ui.sound, segments('sound', [[true, ui.on], [false, ui.off]])), voice, row(ui.progress, table), reset, el(`<p>${ui.tip}</p>`));
+  body.append(numbers, row(ui.sound, segments('sound', [[true, ui.on], [false, ui.off]])), voice, mic, row(ui.progress, table), reset, el(`<p>${ui.tip}</p>`));
   show('parents', bar, body);
   Voice.stop();
 }
@@ -234,12 +236,29 @@ if ('speechSynthesis' in window) speechSynthesis.getVoices();
 ['gesturestart', 'contextmenu', 'dragstart', 'selectstart'].forEach(type => document.addEventListener(type, e => e.preventDefault()));
 document.addEventListener('pointerup', () => Sound.wake());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) Voice.stop();
-  else Sound.wake();
+  if (document.hidden) {
+    Voice.stop();
+    Mic.stop();
+  } else Sound.wake();
 });
 
 splash();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const worker = navigator.serviceWorker;
+  const updating = Boolean(worker.controller);
+  let ready = false;
+  // Reload only outside a game, so an update never interrupts him.
+  const apply = screens => { if (ready && screens.includes(document.body.dataset.screen)) location.reload(); };
+  worker.addEventListener('controllerchange', () => {
+    ready = updating;
+    apply(['splash']);
+  });
+  worker.register('sw.js').then(registration => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      apply(['splash', 'home']);
+      registration.update().catch(() => {});
+    });
+  }).catch(() => {});
 }

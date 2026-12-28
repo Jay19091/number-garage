@@ -153,6 +153,7 @@ class Game {
     this.dead = true;
     this.quietIdle();
     Voice.stop();
+    Mic.cancel();
   }
 }
 
@@ -258,6 +259,9 @@ const GAMES = {
       <div class="speaking-row"><div class="sign">${dots(n)}</div><button class="round-btn go said" aria-label="${t().ui.said}">${ICONS.check}</button></div></div>`);
     g.stage.append(view);
     const word = t().number(n);
+    const said = view.querySelector('.said');
+    const mic = Mic.available() ? el(`<button class="round-btn mic" aria-label="${t().ui.record}">${ICONS.mic}</button>`) : null;
+    if (mic) said.before(mic);
     const speak = async rate => {
       view.classList.add('talking');
       await g.say(word, rate);
@@ -272,20 +276,50 @@ const GAMES = {
     g.reminders = 0;
 
     if (g.round === 0) await g.say(t().listen);
-    await speak(0.5);
+    await speak(0.6);
     await g.wait(250);
     await speak();
-    await g.say(t().yourTurn);
+    await g.say(mic ? t().useMic : t().yourTurn);
     onPress(view.querySelector('.bubble'), async () => {
       if (g.busy) return;
       g.busy = true;
       view.classList.remove('your-turn');
-      await speak(0.5);
+      await speak(0.6);
       yourTurn();
     });
-    const said = new Promise(resolve => onPress(view.querySelector('.said'), () => { if (!g.busy) resolve(); }));
+    if (mic) onPress(mic, async () => {
+      if (Mic.recorder) {
+        Mic.stop();
+        return;
+      }
+      if (g.busy) return;
+      g.busy = true;
+      g.quietIdle();
+      Voice.stop();
+      view.classList.remove('your-turn', 'heard');
+      let recording = null;
+      try {
+        recording = await Mic.record(() => view.classList.add('recording'));
+      } catch {
+        mic.remove();
+      }
+      if (g.dead) return;
+      view.classList.remove('recording');
+      if (recording && Mic.peak(recording) < 0.01) {
+        await g.say(t().notHeard);
+      } else if (recording) {
+        await speak();
+        view.classList.add('playing');
+        await Mic.play(recording);
+        if (g.dead) return;
+        view.classList.remove('playing');
+        view.classList.add('heard');
+      }
+      yourTurn();
+    });
+    const finished = new Promise(resolve => onPress(said, () => { if (!g.busy) resolve(); }));
     yourTurn();
-    await said;
+    await finished;
     g.busy = true;
     view.classList.remove('your-turn');
     Sound.right();

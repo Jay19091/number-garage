@@ -140,8 +140,14 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .talking .mouth { animation: talk .17s ease-in-out infinite alternate; }
 .bubble { position: relative; width: 38vmin; height: 40vmin; padding: 6vmin; border-radius: 7vmin; background: #fff; box-shadow: var(--shadow); }
 .bubble::before { content: ""; position: absolute; left: -4vmin; bottom: 9vmin; border: 3vmin solid transparent; border-right-color: #fff; border-left: 0; border-right-width: 5vmin; }
-.said { width: 136px; height: 136px; padding: 30px; opacity: .3; }
-.your-turn .said { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+.said, .mic { width: 136px; height: 136px; padding: 30px; opacity: .3; }
+.mic { background: #d93636; }
+.your-turn .said, .your-turn .mic { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+.your-turn:not(.heard) .mic + .said, .your-turn.heard .mic { animation: none; }
+.recording .mic { opacity: 1; animation: recording .8s ease-in-out infinite; }
+.playing .bubble { animation: pulse .5s ease-in-out infinite; }
+.speaking .dots.wide { width: min(430px, 42vw); }
+@keyframes recording { 50% { box-shadow: 0 0 0 20px rgba(217, 54, 54, .35); } }
 .your-turn .bubble { outline: 8px solid #5fe08a; }
 @keyframes talk { to { transform: scaleY(1); } }
 
@@ -242,6 +248,7 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .parent-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 22px; width: min(100%, 900px); margin: 0 auto; padding-bottom: 30px; font-size: 17px; line-height: 1.4; }
 .setting { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .setting p { width: 100%; color: #4a5264; }
+.setting:has(.results) { align-items: flex-start; }
 .setting .warn { color: #b3261e; }
 .results { flex: 1 1 420px; display: grid; gap: 8px; }
 .result { display: grid; grid-template-columns: 40px 1fr 150px; align-items: center; gap: 14px; }
