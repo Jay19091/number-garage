@@ -109,7 +109,7 @@ function play(id) {
   const bar = el('<header class="bar"></header>');
   const back = roundButton('home', t().ui.back);
   const repeat = roundButton('speaker', t().ui.repeat, 'speak');
-  const numbers = Progress.range(id);
+  const numbers = Progress.range();
   const lights = el(`<div class="lights${numbers.length > 11 ? ' many' : ''}">${numbers.map(n => `<span class="lamp" data-n="${n}">${digit(n, { color: 'currentColor', width: 44 })}</span>`).join('')}</div>`);
   const stage = el('<div class="stage"></div>');
   bar.append(back, lights, repeat);
@@ -151,7 +151,7 @@ function stickers() {
   const owned = Progress.state.stickers;
   const shelf = el('<div class="shelf"></div>');
   VEHICLE_IDS.forEach(id => {
-    const count = Math.min(owned[id] || 0, 10);
+    const count = Math.min(owned[id] || 0, 20);
     if (!count) {
       shelf.append(el(`<div class="bay-slot empty">${vehicle(id)}</div>`));
       return;
@@ -196,7 +196,7 @@ function parents() {
 
   const test = el(`<button class="text-btn">${ui.test}</button>`);
   test.addEventListener('click', () => Voice.say(t().hello));
-  const numbers = row(ui.numbers, segments('range', [['2', '0–10'], ['1', '0–5'], ['0', '1–3']]), el(`<p>${ui.rangeHelp}</p>`));
+  const numbers = row(ui.numbers, segments('range', [['3', '0–20'], ['2', '0–10'], ['1', '0–5'], ['0', '1–3']]), el(`<p>${ui.rangeHelp}</p>`));
   const voice = row(ui.voice, segments('voice', [[true, ui.on], [false, ui.off]]), test);
   if (!Voice.find(s.lang)) voice.append(el(`<p class="warn">${ui.noVoice}</p>`));
 

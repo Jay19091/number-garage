@@ -297,7 +297,7 @@ const GAMES = {
 
   async count(g) {
     const n = g.next();
-    const max = Math.max(...Progress.range('count'));
+    const max = Math.max(...Progress.range());
     const spots = max <= 3 ? 3 : max <= 5 ? 6 : n <= 10 ? 10 : 20;
     const kind = g.vehicleKind();
     const lot = el(`<div class="lot${spots === 20 ? ' twenty' : ''}" style="--cols:${columnsFor(spots)}">${Array.from({ length: spots }, (_, i) =>
@@ -327,7 +327,7 @@ const GAMES = {
       })));
     }
 
-    const cards = Progress.options(n, 'count').map(numberCard);
+    const cards = Progress.options(n).map(numberCard);
     choices.append(...cards);
     g.ask(t().howMany(kind));
     const right = await answer(g, cards, n);
@@ -345,9 +345,9 @@ const GAMES = {
     const board = el(`<div class="trace"><svg class="road-map" viewBox="-14 -14 ${w + 28} 308" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       ${strokes.map(d => `<path d="${d}" stroke="#4a5264" stroke-width="58"/>`).join('')}
       ${strokes.map(d => `<path d="${d}" stroke="#fff" stroke-width="4" stroke-dasharray="13 15" opacity=".85"/>`).join('')}
-      ${strokes.map(d => `<path class="done" d="${d}" stroke="${NUM_COLORS[n]}" stroke-width="42" visibility="hidden"/>`).join('')}
+      ${strokes.map(d => `<path class="done" d="${d}" stroke="${numColor(n)}" stroke-width="42" visibility="hidden"/>`).join('')}
       <circle class="goal" r="15" fill="#ffd45c" stroke="#fff" stroke-width="5"/><circle class="guide" r="10" fill="#fff" stroke="#e8453c" stroke-width="4"/>
-      <g class="driver"><g class="driver-in">${topCar()}</g></g></svg><div class="tray"></div></div>`);
+      <g class="driver"><g class="driver-in">${topCar()}</g></g></svg><div class="tray${n > 10 ? ' two-rows' : ''}"></div></div>`);
     g.stage.append(board);
     const map = board.querySelector('svg');
     const paths = [...board.querySelectorAll('.done')];
@@ -488,8 +488,8 @@ const GAMES = {
 
   async load(g) {
     const n = g.next();
-    const total = Math.min(12, Math.max(4, n + 2));
-    const yard = el(`<div class="yard"><div class="sign big">${digit(n)}</div>
+    const total = Math.max(4, n + 2);
+    const yard = el(`<div class="yard${n > 10 ? ' heap' : ''}"><div class="sign big">${digit(n)}</div>
       <div class="big-truck">${bigTruck()}<div class="bed ghosts"></div><div class="bed real"></div></div>
       <div class="stock"></div><button class="round-btn go" aria-label="${t().ui.go}">${ICONS.go}</button></div>`);
     const lorry = yard.querySelector('.big-truck');

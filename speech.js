@@ -64,7 +64,7 @@ const TEXT = {
     ui: {
       title: 'For parents', close: 'Close', hold: 'Hold for 3 seconds', start: 'Start', back: 'Home', repeat: 'Hear it again', next: 'Next game', said: 'I said it', go: 'Go', garage: 'My garage',
       numbers: 'Numbers', sound: 'Sound effects', voice: 'Voice', test: 'Test voice', on: 'On', off: 'Off',
-      rangeHelp: 'Each game uses every number once. If he stops early, it continues where he left off. With 0–10, Count the cars goes up to 20.',
+      rangeHelp: 'Each game uses every number once. If he stops early, it continues where he left off.',
       progress: 'Right first time', none: 'not played yet', of: (a, b) => `${a} of ${b}`,
       noVoice: 'No English voice was found. Add one in iPad Settings → Accessibility → Spoken Content → Voices.',
       reset: 'Reset progress', confirm: 'Really delete? Tap again', cleared: 'Progress deleted',
@@ -99,7 +99,7 @@ const TEXT = {
     ui: {
       title: 'Für Eltern', close: 'Schließen', hold: '3 Sekunden halten', start: 'Start', back: 'Startseite', repeat: 'Noch einmal hören', next: 'Nächstes Spiel', said: 'Ich habe es gesagt', go: 'Los', garage: 'Meine Garage',
       numbers: 'Zahlen', sound: 'Geräusche', voice: 'Stimme', test: 'Stimme testen', on: 'An', off: 'Aus',
-      rangeHelp: 'Jedes Spiel nutzt jede Zahl genau einmal. Hört er früher auf, geht es dort weiter. Bei 0–10 geht „Autos zählen“ bis 20.',
+      rangeHelp: 'Jedes Spiel nutzt jede Zahl genau einmal. Hört er früher auf, geht es dort weiter.',
       progress: 'Beim ersten Mal richtig', none: 'noch nicht gespielt', of: (a, b) => `${a} von ${b}`,
       noVoice: 'Keine deutsche Stimme gefunden. In den iPad-Einstellungen unter Bedienungshilfen → Gesprochene Inhalte → Stimmen hinzufügen.',
       reset: 'Fortschritt löschen', confirm: 'Wirklich löschen? Noch einmal tippen', cleared: 'Fortschritt gelöscht',

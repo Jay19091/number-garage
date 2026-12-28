@@ -18,16 +18,19 @@ const DIGITS = [
 
 const numColor = n => NUM_COLORS[n > 10 ? n - 10 : n];
 
-function digitShape(n) {
-  const paths = v => DIGITS[v].s.map(p => `<path d="${p}"/>`).join('');
-  if (n <= 10) return { w: DIGITS[n].w, inner: paths(n) };
-  const [tens, shift, w] = n < 20 ? [1, -30, 330] : [2, 0, 395];
-  return { w, inner: `<g transform="translate(${shift} 0)">${paths(tens)}</g><g transform="translate(${w - 206} 0)">${paths(n % 10)}</g>` };
+// Digit paths hold only absolute x y pairs, so every other number is an x.
+const shiftPath = (path, dx) => {
+  let i = 0;
+  return path.replace(/\d+/g, v => (i++ % 2 ? v : Number(v) + dx));
+};
+for (let n = 11; n <= 20; n++) {
+  const [tens, shift, w] = n < 20 ? [1, -30, 330] : [2, 0, 405];
+  DIGITS.push({ w, s: [...DIGITS[tens].s.map(p => shiftPath(p, shift)), ...DIGITS[n % 10].s.map(p => shiftPath(p, w - 206))] });
 }
 
 function digit(n, { color = numColor(n), width = 38, attrs = '' } = {}) {
-  const { w, inner } = digitShape(n);
-  return `<svg class="digit" viewBox="0 0 ${w} 280" ${attrs} fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const d = DIGITS[n];
+  return `<svg class="digit" viewBox="0 0 ${d.w} 280" ${attrs} fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.s.map(p => `<path d="${p}"/>`).join('')}</svg>`;
 }
 
 const svg = (box, inner, cls = '') => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${inner}</svg>`;
@@ -117,8 +120,8 @@ const topCar = () =>
    <rect x="-32" y="-15" width="64" height="30" rx="12" fill="#e8453c"/><path d="M8 -11Q15 0 8 11H-2V-11Z" fill="${GLASS}"/><rect x="-22" y="-10" width="10" height="20" rx="3" fill="${GLASS}"/>
    <circle cx="28" cy="-9" r="3.5" fill="#ffe27a"/><circle cx="28" cy="9" r="3.5" fill="#ffe27a"/>`;
 
-const dots = n => svg('0 0 210 86', Array.from({ length: 10 }, (_, i) =>
-  `<circle cx="${23 + (i % 5) * 41}" cy="${22 + Math.floor(i / 5) * 42}" r="16" fill="${i < n ? NUM_COLORS[n] : '#fff'}" stroke="${i < n ? NUM_COLORS[n] : '#c9d2e0'}" stroke-width="3"/>`).join(''), 'dots');
+const dots = n => svg(`0 0 ${n > 10 ? 430 : 210} 86`, Array.from({ length: n > 10 ? 20 : 10 }, (_, i) =>
+  `<circle cx="${23 + (i % 5) * 41 + (i > 9 ? 220 : 0)}" cy="${22 + (Math.floor(i / 5) % 2) * 42}" r="16" fill="${i < n ? numColor(n) : '#fff'}" stroke="${i < n ? numColor(n) : '#c9d2e0'}" stroke-width="3"/>`).join(''), n > 10 ? 'dots wide' : 'dots');
 
 const TALKER = `<rect x="22" y="140" width="32" height="34" rx="9" fill="#2c3240"/><rect x="146" y="140" width="32" height="34" rx="9" fill="#2c3240"/>
   <path d="M42 72L56 24Q60 12 74 12H126Q140 12 144 24L158 72Z" fill="#c9322a"/><rect x="10" y="66" width="180" height="90" rx="26" fill="#e8453c"/>

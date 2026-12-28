@@ -1,11 +1,9 @@
 'use strict';
 
-const RANGES = [[1, 2, 3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]];
+const upTo = max => Array.from({ length: max + 1 }, (_, n) => n);
+const RANGES = [[1, 2, 3], upTo(5), upTo(10), upTo(20)];
 const IN_ORDER = ['meet', 'say', 'trace', 'train'];
-const TO_TWENTY = Array.from({ length: 21 }, (_, n) => n);
-const SAVE_VERSION = 2;
-
-const rangeFor = (id, range) => (id === 'count' && range === '2' ? TO_TWENTY : RANGES[range]);
+const SAVE_VERSION = 3;
 const STORE_KEY = 'number-garage-v1';
 
 const randomOf = list => list[Math.floor(Math.random() * list.length)];
@@ -28,7 +26,7 @@ const Progress = {
       lang: (navigator.language || '').startsWith('de') ? 'de' : 'en',
       sound: true,
       voice: true,
-      range: '2',
+      range: '3',
       decks: {},
       stats: Array.from({ length: 21 }, () => ({ seen: 0, ok: 0 })),
       stickers: {}
@@ -43,11 +41,11 @@ const Progress = {
       if (['en', 'de'].includes(saved.lang)) s.lang = saved.lang;
       if (typeof saved.sound === 'boolean') s.sound = saved.sound;
       if (typeof saved.voice === 'boolean') s.voice = saved.voice;
-      if (['0', '1', '2'].includes(saved.range)) s.range = saved.range;
-      // Decks from older versions stop at 10, so counting would end too early.
-      const decks = saved.version === SAVE_VERSION ? saved.decks : null;
-      Object.entries(decks || {}).forEach(([id, deck]) => {
-        if (Array.isArray(deck)) s.decks[id] = [...new Set(deck)].filter(n => rangeFor(id, s.range).includes(n));
+      const current = saved.version === SAVE_VERSION;
+      // Before version 3, '2' was the default and the largest range; those players move on to 0-20.
+      if (['0', '1', '3'].includes(saved.range) || (current && saved.range === '2')) s.range = saved.range;
+      Object.entries((current && saved.decks) || {}).forEach(([id, deck]) => {
+        if (Array.isArray(deck)) s.decks[id] = [...new Set(deck)].filter(n => RANGES[s.range].includes(n));
       });
       s.stats.forEach((stat, n) => {
         const old = saved.stats?.[n];
@@ -73,19 +71,18 @@ const Progress = {
     this.save();
   },
 
-  range(id) {
-    return rangeFor(id, this.state.range);
+  range() {
+    return RANGES[this.state.range];
   },
 
   // Numbers still to play in this game; saved, so leaving early does not bring back finished ones.
   deck(id) {
     const { decks } = this.state;
     if (!decks[id]?.length) {
-      const range = this.range(id);
+      const range = this.range();
       if (IN_ORDER.includes(id)) decks[id] = [...range];
-      // Counting mixes small groups, so the numbers still grow from 0 to 20.
-      else if (id === 'count') decks[id] = [[0, 5], [6, 10], [11, 15], [16, 20]].flatMap(([a, b]) => shuffle(range.filter(n => n >= a && n <= b)));
-      else decks[id] = shuffle(range);
+      // Mixed only within small groups, so the numbers still grow.
+      else decks[id] = [[0, 5], [6, 10], [11, 15], [16, 20]].flatMap(([a, b]) => shuffle(range.filter(n => n >= a && n <= b)));
     }
     return decks[id];
   },
@@ -96,9 +93,9 @@ const Progress = {
     return this.state.decks[id];
   },
 
-  options(n, id) {
+  options(n) {
     const count = this.state.stats[n].ok < 3 ? 2 : 3;
-    const others = shuffle(this.range(id).filter(v => v !== n)).slice(0, count - 1);
+    const others = shuffle(this.range().filter(v => v !== n)).slice(0, count - 1);
     return shuffle([n, ...others]);
   },
 

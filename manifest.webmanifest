@@ -1,7 +1,7 @@
 {
   "name": "Number Garage",
   "short_name": "Numbers",
-  "description": "A friendly vehicle game for learning the numbers 0 to 10 in English and German.",
+  "description": "A friendly vehicle game for learning the numbers 0 to 20 in English and German.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
