@@ -42,10 +42,10 @@ const smile = (x, y) =>
   `<path d="M${x} ${y}q5 6 10 0" fill="none" stroke="#20242e" stroke-width="2.4" stroke-linecap="round"/>`;
 const GLASS = '#cdeefc';
 
-function carBody(color, extra = '') {
+function carBody(color, extra = '', mouth = smile(94, 54)) {
   return `<path d="M7 64V49Q7 41 17 39L30 21Q33 16 40 16H70Q77 16 81 21L93 38L106 41Q114 43 114 52V64Z" fill="${color}"/>
     <path d="M35 37L43 24H55V37Z" fill="${GLASS}"/><path d="M60 24H70L81 37H60Z" fill="${GLASS}"/>
-    ${extra}<circle cx="110" cy="50" r="3.6" fill="#ffe27a"/>${eyes(64, 31)}${smile(94, 54)}${wheel(30)}${wheel(90)}`;
+    ${extra}<circle cx="110" cy="50" r="3.6" fill="#ffe27a"/>${eyes(64, 31)}${mouth}${wheel(30)}${wheel(90)}`;
 }
 
 function vanBody(color, extra = '') {
@@ -123,20 +123,24 @@ const topCar = () =>
 const dots = n => svg(`0 0 ${n > 10 ? 430 : 210} 86`, Array.from({ length: n > 10 ? 20 : 10 }, (_, i) =>
   `<circle cx="${23 + (i % 5) * 41 + (i > 9 ? 220 : 0)}" cy="${22 + (Math.floor(i / 5) % 2) * 42}" r="16" fill="${i < n ? numColor(n) : '#fff'}" stroke="${i < n ? numColor(n) : '#c9d2e0'}" stroke-width="3"/>`).join(''), n > 10 ? 'dots wide' : 'dots');
 
-const TALKER = `<rect x="22" y="140" width="32" height="34" rx="9" fill="#2c3240"/><rect x="146" y="140" width="32" height="34" rx="9" fill="#2c3240"/>
-  <path d="M42 72L56 24Q60 12 74 12H126Q140 12 144 24L158 72Z" fill="#c9322a"/><rect x="10" y="66" width="180" height="90" rx="26" fill="#e8453c"/>
-  <path d="M54 70L66 28Q68 22 76 22H124Q132 22 134 28L146 70Z" fill="${GLASS}"/>
-  <circle cx="82" cy="50" r="17" fill="#fff"/><circle cx="118" cy="50" r="17" fill="#fff"/><circle cx="84" cy="52" r="8" fill="#20242e"/><circle cx="116" cy="52" r="8" fill="#20242e"/>
-  <circle cx="34" cy="98" r="14" fill="#ffe27a"/><circle cx="166" cy="98" r="14" fill="#ffe27a"/>
-  <g class="mouth"><ellipse cx="100" cy="116" rx="34" ry="24" fill="#5d1512"/><ellipse cx="100" cy="130" rx="20" ry="9" fill="#ff8f8f"/></g>`;
-const talker = () => svg('0 0 200 180', TALKER, 'talker');
+const heroCar = () => svg('0 0 120 80', carBody('#e8453c', '', `<g class="grin">${smile(93, 52)}</g><g class="mouth"><ellipse cx="98" cy="53" rx="9" ry="8" fill="#5d1512"/><ellipse cx="98" cy="58" rx="5" ry="2.6" fill="#ff8f8f"/></g>`));
+
+const THINGS = {
+  jump: () => svg('0 0 200 90', '<path d="M0 90L170 14H192V90Z" fill="#f2a516"/><path d="M34 90L66 61V90ZM98 90V46L130 32V90ZM162 90V18L170 14H192V90Z" fill="#d93636"/><path d="M0 90L170 14H192" fill="none" stroke="#4a5264" stroke-width="6" stroke-linejoin="round"/>'),
+  tunnel: () => svg('0 0 420 220', '<path fill-rule="evenodd" d="M0 220Q30 70 130 44Q210 -4 290 44Q390 70 420 220ZM48 220H372V150Q372 96 318 96H102Q48 96 48 150Z" fill="#8a7560"/><path d="M130 44Q210 -4 290 44Q268 62 246 50Q228 68 208 52Q188 68 170 50Q150 62 130 44Z" fill="#fff"/><path d="M48 220V150Q48 96 102 96H318Q372 96 372 150V220Z" fill="#20242e" opacity=".6"/><path d="M48 220V150Q48 96 102 96H318Q372 96 372 150V220" fill="none" stroke="#cfd6e2" stroke-width="12"/><g fill="#ffe27a"><circle cx="120" cy="116" r="7"/><circle cx="180" cy="116" r="7"/><circle cx="240" cy="116" r="7"/><circle cx="300" cy="116" r="7"/></g>'),
+  wash: () => svg('0 0 300 200', `<rect x="14" y="40" width="272" height="160" fill="#7cc4ff" opacity=".45"/><rect x="6" y="30" width="20" height="170" rx="6" fill="#1f6fd6"/><rect x="274" y="30" width="20" height="170" rx="6" fill="#1f6fd6"/>
+    <rect x="0" y="6" width="300" height="38" rx="12" fill="#fff"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${12 + i * 60}" y="6" width="30" height="38" fill="#d93636"/>`).join('')}
+    ${[80, 150, 220].map((x, i) => `<g class="brush"><circle cx="${x}" cy="96" r="26" fill="none" stroke="${['#ffd45c', '#ff8f8f', '#93dd8c'][i]}" stroke-width="22" stroke-dasharray="9 5"/></g>`).join('')}
+    ${Array.from({ length: 18 }, (_, i) => `<circle class="foam" style="--i:${i}" cx="${36 + (i * 53) % 230}" cy="${180 - (i * 29) % 60}" r="${6 + i % 4 * 3}" fill="#fff" opacity=".85"/>`).join('')}`)
+};
 
 const ICONS = {
   home: svg('0 0 60 60', '<path d="M8 30L30 10L52 30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 30V50H45V30L30 17Z" fill="#fff"/><rect x="25" y="35" width="10" height="15" rx="2" fill="#1f6fd6"/>'),
   speaker: svg('0 0 60 60', '<path d="M8 23H19L33 11V49L19 37H8Z" fill="#fff"/><path d="M40 22Q46 30 40 38M46 15Q57 30 46 45" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
   next: svg('0 0 60 60', '<path d="M8 30H48M32 13L49 30L32 47" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'),
   mic: svg('0 0 60 60', '<rect x="21" y="5" width="18" height="31" rx="9" fill="#fff"/><path d="M12 27Q12 44 30 44Q48 44 48 27M30 44V55M20 55H40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
-  check: svg('0 0 60 60', '<path d="M10 32L25 47L51 15" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'),
+  waves: svg('0 0 60 80', '<path d="M8 28Q18 40 8 52M22 16Q40 40 22 64M37 5Q62 40 37 75" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'),
+  sparkles: svg('0 0 120 80', '<g fill="#fff"><path d="M20 4L24 16L36 20L24 24L20 36L16 24L4 20L16 16Z"/><path d="M88 0L91 9L100 12L91 15L88 24L85 15L76 12L85 9Z"/><path d="M58 34L61 43L70 46L61 49L58 58L55 49L46 46L55 43Z"/></g>'),
   go: svg('0 0 60 60', '<path d="M18 11L49 30L18 49Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'),
   gear: svg('0 0 60 60', `<g fill="#5b6475">${[0, 45, 90, 135].map(a => `<rect x="25" y="6" width="10" height="48" rx="3" transform="rotate(${a} 30 30)"/>`).join('')}<circle cx="30" cy="30" r="17"/></g><circle cx="30" cy="30" r="8" fill="#fff"/>`),
   garage: svg('0 0 60 60', '<path d="M5 26L30 8L55 26V52H5Z" fill="#e8453c"/><rect x="12" y="29" width="36" height="23" fill="#fff"/><path d="M17 47V41L22 34H38L43 41V47Z" fill="#1f6fd6"/><circle cx="23" cy="47" r="4" fill="#20242e"/><circle cx="37" cy="47" r="4" fill="#20242e"/>'),
@@ -148,7 +152,7 @@ const at = (x, y, w, h, box, inner) => `<svg x="${x}" y="${y}" width="${w}" heig
 const nested = (n, x, y, w, h) => digit(n, { attrs: `x="${x}" y="${y}" width="${w}" height="${h}"` });
 
 const CARD_ART = {
-  say: () => svg('0 0 200 130', `${at(0, 26, 114, 103, '0 0 200 180', TALKER)}<path d="M116 82L104 100L132 88Z" fill="#cdeefc"/><rect x="108" y="4" width="88" height="86" rx="24" fill="#cdeefc"/>${nested(4, 126, 14, 52, 66)}`),
+  say: () => svg('0 0 200 130', `<rect y="96" width="200" height="30" rx="10" fill="#5a6273"/><path d="M8 112H196" stroke="#fff" stroke-width="4" stroke-dasharray="18 14"/>${at(2, 34, 114, 76, '0 0 120 80', VEHICLES.car())}<path d="M116 70Q122 78 116 86M125 62Q136 78 125 94" fill="none" stroke="#1f6fd6" stroke-width="5" stroke-linecap="round"/><rect x="162" y="60" width="8" height="44" fill="#8a6a4a"/><rect x="138" y="4" width="56" height="62" rx="12" fill="#fff" stroke="#1f6fd6" stroke-width="5"/>${nested(5, 147, 11, 38, 48)}`),
   meet: () => svg('0 0 200 130', `<path d="M14 48L100 6L186 48V126H14Z" fill="#e8453c"/><rect x="30" y="54" width="140" height="72" fill="#fff"/>${nested(1, 36, 64, 40, 54)}${nested(2, 80, 64, 40, 54)}${nested(3, 124, 64, 40, 54)}`),
   count: () => svg('0 0 200 130', at(4, 4, 96, 62, '0 0 120 80', VEHICLES.car()) + at(100, 4, 96, 62, '0 0 120 80', VEHICLES.taxi()) + at(52, 66, 96, 62, '0 0 120 80', VEHICLES.police())),
   trace: () => svg('0 0 200 130', `<svg x="50" y="2" width="100" height="126" viewBox="0 0 200 280" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${DIGITS[2].s[0]}" stroke="#4a5264" stroke-width="54"/><path d="${DIGITS[2].s[0]}" stroke="#fff" stroke-width="5" stroke-dasharray="16 16"/><g transform="translate(163 102) rotate(100)">${topCar()}</g></svg>`),

@@ -58,6 +58,8 @@ function near(node, x, y, margin = 30) {
   return x > r.left - margin && x < r.right + margin && y > r.top - margin && y < r.bottom + margin;
 }
 
+const KEEP_STAGE = ['meet', 'say'];
+
 class Game {
   constructor(id, stage, lamps) {
     this.id = id;
@@ -77,8 +79,13 @@ class Game {
   }
 
   say(text, rate) {
+    if (this.dead) return new Promise(() => {});
     this.quietIdle();
     return new Promise(r => Voice.say(text, rate).then(() => { if (!this.dead) r(); }));
+  }
+
+  alive(promise) {
+    return new Promise(r => promise.then(v => { if (!this.dead) r(v); }));
   }
 
   ask(text) {
@@ -90,6 +97,10 @@ class Game {
   }
 
   repeat() {
+    if (this.again) {
+      this.again();
+      return;
+    }
     if (this.busy) return;
     Voice.say(this.prompt);
     this.armIdle();
@@ -140,11 +151,11 @@ class Game {
     this.light();
     for (this.round = 0; this.deck.length; this.round++) {
       this.busy = true;
-      if (this.id !== 'meet') this.stage.replaceChildren();
+      if (!KEEP_STAGE.includes(this.id)) this.stage.replaceChildren();
       const played = await GAMES[this.id](this);
       this.deck = Progress.finish(this.id, played);
       this.light();
-      await this.wait(400);
+      if (this.id !== 'say') await this.wait(400);
     }
     finish();
   }
@@ -253,81 +264,7 @@ const GAMES = {
     return [n];
   },
 
-  async say(g) {
-    const n = g.next();
-    const view = el(`<div class="speaking"><div class="speaking-row">${talker()}<button class="bubble" aria-label="${t().ui.repeat}">${digit(n)}</button></div>
-      <div class="speaking-row"><div class="sign">${dots(n)}</div><button class="round-btn go said" aria-label="${t().ui.said}">${ICONS.check}</button></div></div>`);
-    g.stage.append(view);
-    const word = t().number(n);
-    const said = view.querySelector('.said');
-    const mic = Mic.available() ? el(`<button class="round-btn mic" aria-label="${t().ui.record}">${ICONS.mic}</button>`) : null;
-    if (mic) said.before(mic);
-    const speak = async rate => {
-      view.classList.add('talking');
-      await g.say(word, rate);
-      view.classList.remove('talking');
-    };
-    const yourTurn = () => {
-      view.classList.add('your-turn');
-      g.prompt = word;
-      g.busy = false;
-      g.armIdle();
-    };
-    g.reminders = 0;
-
-    if (g.round === 0) await g.say(t().listen);
-    await speak(0.6);
-    await g.wait(250);
-    await speak();
-    await g.say(mic ? t().useMic : t().yourTurn);
-    onPress(view.querySelector('.bubble'), async () => {
-      if (g.busy) return;
-      g.busy = true;
-      view.classList.remove('your-turn');
-      await speak(0.6);
-      yourTurn();
-    });
-    if (mic) onPress(mic, async () => {
-      if (Mic.recorder) {
-        Mic.stop();
-        return;
-      }
-      if (g.busy) return;
-      g.busy = true;
-      g.quietIdle();
-      Voice.stop();
-      view.classList.remove('your-turn', 'heard');
-      let recording = null;
-      try {
-        recording = await Mic.record(() => view.classList.add('recording'));
-      } catch {
-        mic.remove();
-      }
-      if (g.dead) return;
-      view.classList.remove('recording');
-      if (recording && Mic.peak(recording) < 0.01) {
-        await g.say(t().notHeard);
-      } else if (recording) {
-        await speak();
-        view.classList.add('playing');
-        await Mic.play(recording);
-        if (g.dead) return;
-        view.classList.remove('playing');
-        view.classList.add('heard');
-      }
-      yourTurn();
-    });
-    const finished = new Promise(resolve => onPress(said, () => { if (!g.busy) resolve(); }));
-    yourTurn();
-    await finished;
-    g.busy = true;
-    view.classList.remove('your-turn');
-    Sound.right();
-    replay(view.querySelector('.bubble'), 'cheer');
-    await speak();
-    await g.praise();
-    return [n];
-  },
+  say: driveGame,
 
   async count(g) {
     const n = g.next();

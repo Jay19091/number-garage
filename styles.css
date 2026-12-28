@@ -133,23 +133,43 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .strip .seen { opacity: .3; }
 .strip .chosen { background: #fff3c4; outline: 6px solid #ffd45c; }
 
-/* Say */.speaking { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin; }
-.speaking-row { display: flex; align-items: center; justify-content: center; gap: 5vmin; }
-.talker { width: 44vmin; height: auto; }
-.mouth { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(.16); }
-.talking .mouth { animation: talk .17s ease-in-out infinite alternate; }
-.bubble { position: relative; width: 38vmin; height: 40vmin; padding: 6vmin; border-radius: 7vmin; background: #fff; box-shadow: var(--shadow); }
-.bubble::before { content: ""; position: absolute; left: -4vmin; bottom: 9vmin; border: 3vmin solid transparent; border-right-color: #fff; border-left: 0; border-right-width: 5vmin; }
-.said, .mic { width: 136px; height: 136px; padding: 30px; opacity: .3; }
-.mic { background: #d93636; }
-.your-turn .said, .your-turn .mic { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
-.your-turn:not(.heard) .mic + .said, .your-turn.heard .mic { animation: none; }
-.recording .mic { opacity: 1; animation: recording .8s ease-in-out infinite; }
-.playing .bubble { animation: pulse .5s ease-in-out infinite; }
-.speaking .dots.wide { width: min(430px, 42vw); }
-@keyframes recording { 50% { box-shadow: 0 0 0 20px rgba(217, 54, 54, .35); } }
-.your-turn .bubble { outline: 8px solid #5fe08a; }
+/* Talk and drive */
+.game .bar { position: relative; z-index: 2; }
+.drive { --offset: 0; --sign: 2; --thing: 2; --level: 0; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#8fd6ff, #e2f6ff 70%); }
+.far, .bushes, .lane { position: absolute; left: 0; right: 0; background-repeat: repeat-x; }
+.far { bottom: 24vmin; height: 30vmin; background-image: radial-gradient(ellipse 50% 100% at 50% 100%, #9bdc85 99%, transparent); background-size: 90vmin 100%; background-position-x: calc(var(--offset) * -30vw); }
+.bushes { bottom: 24vmin; height: 9vmin; background-image: radial-gradient(ellipse 50% 100% at 50% 100%, #5fb552 98%, transparent); background-size: 34vmin 100%; background-position-x: calc(var(--offset) * -100vw); }
+.lane { bottom: 0; height: 25vmin; border-top: 1.4vmin solid #cfd6e2; background-color: #5a6273; background-image: linear-gradient(90deg, #fff 55%, transparent 55%); background-size: 18vmin 1.4vmin; background-position: calc(var(--offset) * -100vw) 52%; }
+.post, .thing { position: absolute; left: 0; }
+.post { bottom: 22vmin; width: 34vmin; transform: translateX(calc((var(--sign) - var(--offset)) * 100vw)); }
+.post::after { content: ""; display: block; width: 3.4vmin; height: 14vmin; margin: 0 auto; background: #8a6a4a; }
+.post-sign { height: 36vmin; padding: 5vmin 4vmin; border: 1.4vmin solid #1f6fd6; border-radius: 6vmin; background: #fff; }
+.thing { z-index: 4; bottom: 8vmin; pointer-events: none; transform: translateX(calc((var(--thing) - var(--offset)) * 100vw)); }
+.thing svg { height: auto; }
+.thing.jump { z-index: 2; width: 46vmin; bottom: 10vmin; }
+.thing.tunnel { width: 125vmin; }
+.thing.wash { width: 88vmin; }
+.hero { position: absolute; z-index: 3; left: 8vw; bottom: 9vmin; width: 40vmin; }
+.hero-in { position: relative; display: block; }
+.moving .hero-in { animation: rumble .16s ease-in-out infinite alternate; }
+.jumping { animation: jump 1.05s ease-in-out; }
+.waves, .sparkles { position: absolute; opacity: 0; }
+.waves { left: 97%; top: 32%; width: 9vmin; }
+.talking .waves { opacity: 1; animation: pulse .4s ease-in-out infinite; }
+.sparkles { inset: -8% 0 0; }
+.shiny .sparkles { animation: sparkle .6s ease-in-out infinite alternate; }
+.mouth { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(.2); opacity: 0; }
+.talking .mouth { opacity: 1; animation: talk .17s ease-in-out infinite alternate; }
+.talking .grin { opacity: 0; }
+.your-turn .hero { animation: pulse 1.1s ease-in-out infinite; }
+.ear { position: absolute; z-index: 3; left: calc(8vw + 11vmin); bottom: 40vmin; width: 17vmin; height: 17vmin; padding: 3.4vmin; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 calc(1vmin + var(--level) * 7vmin) rgba(29, 138, 76, .35); opacity: 0; transform: scale(.4); transition: opacity .15s, transform .15s; pointer-events: none; }
+.listening .ear { opacity: 1; transform: none; }
+.brush { transform-box: fill-box; transform-origin: 50% 50%; animation: spin .9s linear infinite; }
+.foam { animation: foam 1s ease-in infinite; animation-delay: calc(var(--i) * -.13s); }
 @keyframes talk { to { transform: scaleY(1); } }
+@keyframes jump { 25% { transform: translateY(-14vmin) rotate(-20deg); } 50% { transform: translateY(-32vmin) rotate(-4deg); } 80% { transform: translateY(-8vmin) rotate(12deg); } }
+@keyframes sparkle { from { opacity: .2; } to { opacity: 1; } }
+@keyframes foam { to { transform: translateY(-70px); opacity: 0; } }
 
 /* Count */
 .lot { flex: 1; min-height: 0; max-height: 540px; width: min(100%, 1060px); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; padding: 16px; border-radius: 30px; background: #6a7386; }

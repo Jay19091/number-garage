@@ -39,14 +39,12 @@ const TEXT = {
   en: {
     hello: "Hello! Let's play with numbers!",
     home: 'What do you want to play?',
-    games: { meet: 'Meet the numbers', say: 'Say the numbers', count: 'Count the cars', trace: 'Draw the numbers', pop: 'Pop the balloons', load: 'Load the truck', train: 'Number train' },
+    games: { meet: 'Meet the numbers', say: 'Talk and drive', count: 'Count the cars', trace: 'Draw the numbers', pop: 'Pop the balloons', load: 'Load the truck', train: 'Number train' },
     number: n => `${capital(NUMS.en[n])}!`,
     count: (n, id) => `${capital(enCount(n, id))}!`,
     tapNumber: 'Tap a number!',
-    listen: 'Listen!',
-    yourTurn: 'Now you say it!',
-    useMic: 'Tap the microphone and say it!',
-    notHeard: 'I did not hear you. Try again!',
+    driveHow: 'Say the number and the car will drive!',
+    driveTap: 'Tap the car and it will drive!',
     empty: 'The garage is empty!',
     tapEach: id => `Tap every ${ITEMS[id].en[0]}!`,
     howMany: id => `How many ${ITEMS[id].en[1]}?`,
@@ -64,11 +62,11 @@ const TEXT = {
     garage: 'This is your garage!',
     garageEmpty: 'Play a game to win a car!',
     ui: {
-      title: 'For parents', close: 'Close', hold: 'Hold for 3 seconds', start: 'Start', back: 'Home', repeat: 'Hear it again', next: 'Next game', said: 'I said it', go: 'Go', garage: 'My garage',
+      title: 'For parents', close: 'Close', hold: 'Hold for 3 seconds', start: 'Start', back: 'Home', repeat: 'Hear it again', next: 'Next game', go: 'Go', garage: 'My garage',
       numbers: 'Numbers', sound: 'Sound effects', voice: 'Voice', test: 'Test voice', on: 'On', off: 'Off',
       rangeHelp: 'Each game uses every number once. If he stops early, it continues where he left off.',
-      mic: 'Microphone', record: 'Record',
-      micHelp: 'Only for “Say the numbers”, so he can hear himself. Recordings are never saved or sent anywhere.',
+      mic: 'Microphone',
+      micHelp: 'Only for “Talk and drive”: the car starts when it hears him. Without it, he taps the car. His voice is never saved or sent anywhere.',
       micBlocked: 'The microphone is blocked. Allow it for this app in the iPad settings, then open the app again.',
       progress: 'Right first time', none: 'not played yet', of: (a, b) => `${a} of ${b}`,
       noVoice: 'No English voice was found. Add one in iPad Settings → Accessibility → Spoken Content → Voices.',
@@ -79,14 +77,12 @@ const TEXT = {
   de: {
     hello: 'Hallo! Wir spielen mit Zahlen!',
     home: 'Was möchtest du spielen?',
-    games: { meet: 'Zahlen kennenlernen', say: 'Zahlen sprechen', count: 'Autos zählen', trace: 'Zahlen malen', pop: 'Luftballons', load: 'Lastwagen beladen', train: 'Zahlenzug' },
+    games: { meet: 'Zahlen kennenlernen', say: 'Sprich und fahr los', count: 'Autos zählen', trace: 'Zahlen malen', pop: 'Luftballons', load: 'Lastwagen beladen', train: 'Zahlenzug' },
     number: n => `${capital(NUMS.de[n])}!`,
     count: (n, id) => `${capital(deCount(n, id))}!`,
     tapNumber: 'Tippe auf eine Zahl!',
-    listen: 'Hör zu!',
-    yourTurn: 'Jetzt sagst du es!',
-    useMic: 'Tippe auf das Mikrofon und sag es!',
-    notHeard: 'Ich habe dich nicht gehört. Versuch es noch einmal!',
+    driveHow: 'Sag die Zahl, dann fährt das Auto los!',
+    driveTap: 'Tippe auf das Auto, dann fährt es los!',
     empty: 'Die Garage ist leer!',
     tapEach: id => `Tippe auf ${jedAccusative[ITEMS[id].de[2]]} ${ITEMS[id].de[0]}!`,
     howMany: id => `Wie viele ${ITEMS[id].de[1]} sind das?`,
@@ -104,11 +100,11 @@ const TEXT = {
     garage: 'Das ist deine Garage!',
     garageEmpty: 'Spiel ein Spiel und gewinne ein Auto!',
     ui: {
-      title: 'Für Eltern', close: 'Schließen', hold: '3 Sekunden halten', start: 'Start', back: 'Startseite', repeat: 'Noch einmal hören', next: 'Nächstes Spiel', said: 'Ich habe es gesagt', go: 'Los', garage: 'Meine Garage',
+      title: 'Für Eltern', close: 'Schließen', hold: '3 Sekunden halten', start: 'Start', back: 'Startseite', repeat: 'Noch einmal hören', next: 'Nächstes Spiel', go: 'Los', garage: 'Meine Garage',
       numbers: 'Zahlen', sound: 'Geräusche', voice: 'Stimme', test: 'Stimme testen', on: 'An', off: 'Aus',
       rangeHelp: 'Jedes Spiel nutzt jede Zahl genau einmal. Hört er früher auf, geht es dort weiter.',
-      mic: 'Mikrofon', record: 'Aufnehmen',
-      micHelp: 'Nur für „Zahlen sprechen“, damit er sich selbst hören kann. Aufnahmen werden nie gespeichert oder verschickt.',
+      mic: 'Mikrofon',
+      micHelp: 'Nur für „Sprich und fahr los“: Das Auto fährt, wenn es ihn hört. Ohne Mikrofon tippt er auf das Auto. Seine Stimme wird nie gespeichert oder verschickt.',
       micBlocked: 'Das Mikrofon ist blockiert. Bitte in den iPad-Einstellungen für diese App erlauben und die App neu öffnen.',
       progress: 'Beim ersten Mal richtig', none: 'noch nicht gespielt', of: (a, b) => `${a} von ${b}`,
       noVoice: 'Keine deutsche Stimme gefunden. In den iPad-Einstellungen unter Bedienungshilfen → Gesprochene Inhalte → Stimmen hinzufügen.',
@@ -173,52 +169,87 @@ const Voice = {
 
 const Mic = {
   id: 0,
-  recorder: null,
   source: null,
+  finish: null,
+  floor: 0.006,
   blocked: false,
+  broken: false,
 
   available() {
-    return Boolean(Progress.state.mic && !this.blocked && Sound.ctx && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    return Boolean(Progress.state.mic && !this.broken && Sound.ctx && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   },
 
-  async record(onLive) {
+  // Resolves with { recording } once he has spoken, or null if he stayed quiet.
+  async listen({ onLive, onVoice, onLevel }) {
     const id = ++this.id;
     const session = navigator.audioSession;
+    const samples = new Float32Array(1024);
     let stream = null;
+    let input = null;
     let timer = null;
     // Safari refuses the microphone while the session is set to playback only.
     if (session) session.type = 'play-and-record';
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (id !== this.id) return null;
+      Sound.wake();
+      input = Sound.ctx.createMediaStreamSource(stream);
+      const meter = Sound.ctx.createAnalyser();
+      meter.fftSize = samples.length;
+      input.connect(meter);
       const recorder = new MediaRecorder(stream);
       const chunks = [];
-      const stopped = new Promise((resolve, reject) => {
+      const stopped = new Promise(resolve => {
         recorder.ondataavailable = e => chunks.push(e.data);
-        recorder.onstop = resolve;
-        recorder.onerror = reject;
+        recorder.onstop = recorder.onerror = resolve;
       });
       recorder.start();
-      this.recorder = recorder;
-      timer = setTimeout(() => this.stop(), 3500);
       onLive();
+
+      let heardAt = 0;
+      await new Promise(resolve => {
+        this.finish = resolve;
+        const began = performance.now();
+        let run = 0;
+        let lastLoud = 0;
+        timer = setInterval(() => {
+          const now = performance.now();
+          meter.getFloatTimeDomainData(samples);
+          const volume = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
+          const loud = volume > Math.max(0.018, this.floor * 2.8);
+          // Learns the room's background noise, slowly enough that speech barely changes it.
+          if (!heardAt) this.floor += (volume - this.floor) * (loud ? 0.01 : 0.06);
+          run = loud ? run + 1 : 0;
+          if (loud) lastLoud = now;
+          if (!heardAt && run >= 3) {
+            heardAt = now;
+            onVoice();
+          }
+          onLevel(Math.min(1, volume / 0.2));
+          if (heardAt ? now - lastLoud > 550 || now - heardAt > 2500 : now - began > 5000) resolve();
+        }, 40);
+      });
+      recorder.stop();
       await stopped;
-      if (id !== this.id) return null;
-      return await Sound.ctx.decodeAudioData(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
+      if (id !== this.id || !heardAt) return null;
+      const data = await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer();
+      return { recording: await Sound.ctx.decodeAudioData(data).catch(() => null) };
     } catch (error) {
+      this.broken = true;
       if (error.name === 'NotAllowedError') this.blocked = true;
       throw error;
     } finally {
-      clearTimeout(timer);
+      clearInterval(timer);
+      input?.disconnect();
       stream?.getTracks().forEach(track => track.stop());
-      this.recorder = null;
+      if (id === this.id) this.finish = null;
       if (session) session.type = 'playback';
       Sound.wake();
     }
   },
 
   stop() {
-    if (this.recorder?.state === 'recording') this.recorder.stop();
+    this.finish?.();
   },
 
   cancel() {
@@ -227,22 +258,20 @@ const Mic = {
     this.source?.stop();
   },
 
-  peak(buffer) {
-    return buffer.getChannelData(0).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
-  },
-
-  play(buffer) {
-    const peak = this.peak(buffer);
-    const first = buffer.getChannelData(0).findIndex(v => Math.abs(v) > peak * 0.15);
-    const from = Math.max(0, first / buffer.sampleRate - 0.15);
+  play(buffer, rate) {
+    const data = buffer.getChannelData(0);
+    const peak = data.reduce((max, v) => Math.max(max, Math.abs(v)), 0.001);
+    const first = data.findIndex(v => Math.abs(v) > peak * 0.15);
+    const from = Math.max(0, first / buffer.sampleRate - 0.1);
     const source = Sound.ctx.createBufferSource();
     const gain = Sound.ctx.createGain();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
     gain.gain.value = Math.min(8, 0.9 / peak);
     source.connect(gain).connect(Sound.ctx.destination);
     this.source = source;
     return new Promise(resolve => {
-      const guard = setTimeout(resolve, (buffer.duration - from) * 1000 + 800);
+      const guard = setTimeout(resolve, (buffer.duration - from) / rate * 1000 + 600);
       source.onended = () => { clearTimeout(guard); this.source = null; resolve(); };
       source.start(0, from);
     });
@@ -289,5 +318,7 @@ const Sound = {
   honk() { [0, 0.2].forEach(s => { this.tone(392, 392, s, 0.15, 'square', 0.06); this.tone(494, 494, s, 0.15, 'square', 0.06); }); },
   door() { this.tone(110, 210, 0, 0.5, 'sawtooth', 0.05); },
   whistle() { [0, 0.32].forEach(s => { this.tone(740, 700, s, 0.27, 'triangle', 0.12); this.tone(932, 880, s, 0.27, 'triangle', 0.1); }); },
+  whee() { this.tone(320, 1250, 0, 0.55, 'triangle', 0.2); this.tone(1250, 420, 0.55, 0.45, 'triangle', 0.16); this.tone(220, 110, 1.02, 0.16, 'triangle', 0.3); },
+  bubbles() { for (let i = 0; i < 16; i++) this.tone(400 + Math.random() * 500, 1000 + Math.random() * 700, i * 0.13, 0.09, 'sine', 0.12); },
   fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, i * 0.13, i === 5 ? 0.5 : 0.16, 'triangle', 0.2)); }
 };
