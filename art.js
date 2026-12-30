@@ -138,6 +138,8 @@ const ICONS = {
   home: svg('0 0 60 60', '<path d="M8 30L30 10L52 30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 30V50H45V30L30 17Z" fill="#fff"/><rect x="25" y="35" width="10" height="15" rx="2" fill="#1f6fd6"/>'),
   speaker: svg('0 0 60 60', '<path d="M8 23H19L33 11V49L19 37H8Z" fill="#fff"/><path d="M40 22Q46 30 40 38M46 15Q57 30 46 45" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
   next: svg('0 0 60 60', '<path d="M8 30H48M32 13L49 30L32 47" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'),
+  star: svg('0 0 60 60', '<path d="M30 5L37.6 21.5L55.7 23.6L42.3 36L45.9 53.8L30 45L14.1 53.8L17.7 36L4.3 23.6L22.4 21.5Z" fill="#ffc928" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/>'),
+  up: svg('0 0 60 60', '<path d="M30 52V12M13 28L30 11L47 28" fill="none" stroke="#20242e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'),
   mic: svg('0 0 60 60', '<rect x="21" y="5" width="18" height="31" rx="9" fill="#fff"/><path d="M12 27Q12 44 30 44Q48 44 48 27M30 44V55M20 55H40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'),
   waves: svg('0 0 60 80', '<path d="M8 28Q18 40 8 52M22 16Q40 40 22 64M37 5Q62 40 37 75" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'),
   sparkles: svg('0 0 120 80', '<g fill="#fff"><path d="M20 4L24 16L36 20L24 24L20 36L16 24L4 20L16 16Z"/><path d="M88 0L91 9L100 12L91 15L88 24L85 15L76 12L85 9Z"/><path d="M58 34L61 43L70 46L61 49L58 58L55 49L46 46L55 43Z"/></g>'),

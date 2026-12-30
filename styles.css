@@ -79,8 +79,8 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .lights { display: flex; gap: 5px; padding: 8px 12px; border-radius: 40px; background: #3c4354; }
 .lamp { width: 40px; height: 40px; padding: 8px; border-radius: 50%; background: #596175; color: #c3cad8; }
 .lamp.lit { background: var(--green); color: #fff; box-shadow: 0 0 10px #5fe08a; animation: hop .4s; }
-.lights.many { display: grid; grid-template-columns: repeat(11, 36px); gap: 4px; padding: 6px 14px; border-radius: 28px; }
-.many .lamp { width: 36px; height: 36px; padding: 6px; }
+.lights.teens { padding: 6px 12px; }
+.teens .lamp { width: 46px; height: 46px; padding: 7px; }
 
 /* Splash and home */
 .splash { align-items: center; justify-content: center; }
@@ -91,6 +91,12 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .start .round-btn { width: 120px; height: 120px; padding: 26px; animation: pulse 1.3s ease-in-out infinite; }
 
 .garage-btn { width: 104px; height: 96px; padding: 8px 12px; border-radius: 26px; background: #fff; box-shadow: var(--shadow); }
+.levels { display: flex; gap: 12px; }
+.level { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 150px; height: 96px; border-radius: 26px; background: rgba(255, 255, 255, .5); font-size: 24px; font-weight: 800; }
+.level[aria-pressed="true"] { background: #fff; outline: 6px solid #ffc928; box-shadow: var(--shadow); }
+.level:not([aria-pressed="true"]) .stars { opacity: .55; }
+.stars { display: flex; gap: 4px; height: 38px; }
+.stars svg { width: auto; }
 .flags { display: flex; gap: 12px; }
 .flag { width: 92px; height: var(--tap); padding: 13px 10px; border-radius: 22px; opacity: .55; }
 .flag svg { border-radius: 9px; }
@@ -248,7 +254,10 @@ body[data-screen^="game"] .passing, body[data-screen="parents"] .passing { displ
 .prize { position: relative; display: grid; place-items: center; width: 62vmin; height: 56vmin; }
 .rays { position: absolute; width: 74vmin; height: 74vmin; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 223, 107, .9) 0 15deg, rgba(255, 255, 255, .25) 15deg 30deg); animation: spin 24s linear infinite; }
 .prize-car { position: relative; width: 56vmin; animation: arrive .9s cubic-bezier(.2, .9, .3, 1.2) backwards; }
-.prize-actions { position: relative; display: flex; align-items: center; gap: 48px; }
+.prize-actions { position: relative; display: flex; align-items: center; gap: 30px; }
+.level-up { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 150px; height: 136px; border-radius: 38px; background: #ffe08a; box-shadow: var(--shadow); }
+.level-up .stars { height: 50px; }
+.level-up .up { width: 52px; height: 52px; }
 .next-game { display: flex; align-items: center; gap: 20px; height: 136px; padding: 14px 28px 14px 14px; border-radius: 38px; background: var(--green); box-shadow: var(--shadow); animation: pulse 1.5s 2s ease-in-out infinite; }
 .next-art { width: 168px; height: 108px; padding: 8px; border-radius: 26px; background: #fff; }
 .next-arrow { width: 72px; height: 72px; }

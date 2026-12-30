@@ -68,6 +68,23 @@ function languageSwitch() {
   return box;
 }
 
+function levelSwitch() {
+  const box = el('<div class="levels"></div>');
+  [1, 2].forEach(level => {
+    const range = Progress.range(level);
+    const from = range[0];
+    const to = range[range.length - 1];
+    const b = el(`<button class="level" aria-label="Level ${level}: ${from}–${to}" aria-pressed="${Progress.state.level === level}"><span class="stars">${ICONS.star.repeat(level)}</span><span>${from}–${to}</span></button>`);
+    onPress(b, () => {
+      Sound.right();
+      Progress.set('level', level);
+      home(t().level(level, from, to));
+    });
+    box.append(b);
+  });
+  return box;
+}
+
 function parentGear() {
   const gear = el(`<button class="gear" aria-label="${t().ui.title}: ${t().ui.hold}">${ICONS.gear}<span class="gear-hint">${t().ui.title}: ${t().ui.hold}</span></button>`);
   let timer = null;
@@ -92,7 +109,7 @@ function home(greeting) {
   onPress(garageButton, stickers);
   const right = el('<div class="bar-group"></div>');
   right.append(languageSwitch(), parentGear());
-  bar.append(garageButton, right);
+  bar.append(garageButton, levelSwitch(), right);
 
   const cards = el('<div class="cards"></div>');
   Object.keys(GAMES).forEach((id, i) => {
@@ -110,7 +127,7 @@ function play(id) {
   const back = roundButton('home', t().ui.back);
   const repeat = roundButton('speaker', t().ui.repeat, 'speak');
   const numbers = Progress.range();
-  const lights = el(`<div class="lights${numbers.length > 11 ? ' many' : ''}">${numbers.map(n => `<span class="lamp" data-n="${n}">${digit(n, { color: 'currentColor', width: 44 })}</span>`).join('')}</div>`);
+  const lights = el(`<div class="lights${Progress.state.level === 2 ? ' teens' : ''}">${numbers.map(n => `<span class="lamp" data-n="${n}">${digit(n, { color: 'currentColor', width: 44 })}</span>`).join('')}</div>`);
   const stage = el('<div class="stage"></div>');
   bar.append(back, lights, repeat);
   show('game', bar, stage);
@@ -134,12 +151,22 @@ async function celebrate(id) {
   onPress(next, () => play(nextId));
   onPress(back, () => home());
   actions.append(back, next);
+  const canLevelUp = Progress.state.level === 1;
+  if (canLevelUp) {
+    const up = el(`<button class="level-up" aria-label="Level 2: 11–20"><span class="stars">${ICONS.star.repeat(2)}</span><span class="up">${ICONS.up}</span></button>`);
+    onPress(up, () => {
+      Progress.set('level', 2);
+      play(id);
+    });
+    actions.append(up);
+  }
   overlay.replaceChildren(panel, actions);
   overlay.hidden = false;
   Sound.fanfare();
   confetti(60);
   await current.say(t().done);
   await current.say(t().sticker(sticker));
+  if (canLevelUp) await current.say(t().levelUp);
 }
 
 function stickers() {
@@ -196,7 +223,7 @@ function parents() {
 
   const test = el(`<button class="text-btn">${ui.test}</button>`);
   test.addEventListener('click', () => Voice.say(t().hello));
-  const numbers = row(ui.numbers, segments('range', [['3', '0–20'], ['2', '0–10'], ['1', '0–5'], ['0', '1–3']]), el(`<p>${ui.rangeHelp}</p>`));
+  const numbers = row('Level 1', segments('range', [['2', '0–10'], ['1', '0–5'], ['0', '1–3']]), el(`<p>${ui.rangeHelp}</p>`));
   const voice = row(ui.voice, segments('voice', [[true, ui.on], [false, ui.off]]), test);
   if (!Voice.find(s.lang)) voice.append(el(`<p class="warn">${ui.noVoice}</p>`));
   const mic = row(ui.mic, segments('mic', [[true, ui.on], [false, ui.off]]), el(`<p>${ui.micHelp}</p>`));
