@@ -265,7 +265,7 @@ document.addEventListener('pointerup', () => Sound.wake());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     Voice.stop();
-    Mic.stop();
+    Mic.close();
   } else Sound.wake();
 });
 

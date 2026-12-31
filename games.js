@@ -59,6 +59,7 @@ function near(node, x, y, margin = 30) {
 }
 
 const KEEP_STAGE = ['meet', 'say'];
+const CLEAR = 0.75;
 
 class Game {
   constructor(id, stage, lamps) {
@@ -69,6 +70,7 @@ class Game {
     this.busy = true;
     this.dead = false;
     this.prompt = '';
+    this.number = null;
     this.last = null;
     this.kinds = [];
   }
@@ -88,11 +90,26 @@ class Game {
     return new Promise(r => promise.then(v => { if (!this.dead) r(v); }));
   }
 
-  ask(text) {
+  visible() {
+    return this.alive(document.hidden
+      ? new Promise(r => document.addEventListener('visibilitychange', r, { once: true }))
+      : Promise.resolve());
+  }
+
+  // A number is always spoken on its own, slowly; without an instruction it is said twice.
+  ask(text, n = null) {
     this.prompt = text;
-    this.busy = false;
+    this.number = n;
     this.reminders = 0;
-    Voice.say(text);
+    this.askAgain();
+  }
+
+  askAgain() {
+    this.busy = false;
+    const word = this.number === null ? null : t().number(this.number);
+    const parts = this.prompt ? [[this.prompt]] : [[word, CLEAR]];
+    if (word) parts.push([word, CLEAR, this.prompt ? 250 : 800]);
+    Voice.sequence(parts);
     this.armIdle();
   }
 
@@ -102,7 +119,8 @@ class Game {
       return;
     }
     if (this.busy) return;
-    Voice.say(this.prompt);
+    if (this.number === null) Voice.say(this.prompt);
+    else Voice.say(t().number(this.number), CLEAR);
     this.armIdle();
   }
 
@@ -157,6 +175,7 @@ class Game {
       this.light();
       if (this.id !== 'say') await this.wait(400);
     }
+    Mic.close();
     finish();
   }
 
@@ -164,7 +183,7 @@ class Game {
     this.dead = true;
     this.quietIdle();
     Voice.stop();
-    Mic.cancel();
+    Mic.close();
   }
 }
 
@@ -182,12 +201,13 @@ function answer(g, buttons, n) {
     misses++;
     Sound.oops();
     replay(b, 'wobble');
+    await g.wait(380);
     await g.say(t().that(picked));
     if (misses >= 2) {
       buttons.find(x => Number(x.dataset.n) === n).classList.add('glow');
       await g.say(t().look);
     }
-    g.ask(g.prompt);
+    g.askAgain();
   })));
 }
 
@@ -305,6 +325,7 @@ const GAMES = {
     cards.filter(c => c !== right).forEach(c => c.classList.add('gone'));
     right.classList.add('win');
     Sound.right();
+    await g.wait(380);
     await g.say(t().count(n, kind));
     await g.praise();
     return [n];
@@ -325,7 +346,7 @@ const GAMES = {
     const driver = board.querySelector('.driver');
     const guide = board.querySelector('.guide');
     const goal = board.querySelector('.goal');
-    g.ask(t().trace(n));
+    g.ask(g.round === 0 ? t().trace : null, n);
 
     for (const path of paths) {
       await new Promise(resolve => {
@@ -440,19 +461,25 @@ const GAMES = {
     const n = g.next();
     const kind = g.vehicleKind();
     const colors = shuffle([0, 1, 2, 3]);
-    const sky = el(`<div class="sky"><div class="sign">${dots(n)}</div><div class="balloons"></div></div>`);
+    const sky = el(`<div class="sky"><button class="sign hear" aria-label="${t().ui.repeat}"><span class="hear-icon">${ICONS.speaker}</span>${dots(n)}</button><div class="balloons"></div></div>`);
+    const sign = sky.querySelector('.hear');
+    onPress(sign, () => {
+      replay(sign, 'hop');
+      g.repeat();
+    });
     const balloons = Progress.options(n).map((v, i) =>
       el(`<button class="balloon" data-n="${v}" aria-label="${v}" style="--i:${i}"><span class="bob">${balloon(v, colors[i])}<span class="basket">${vehicle(kind)}</span></span></button>`));
     sky.querySelector('.balloons').append(...balloons);
     g.stage.append(sky);
-    g.ask(t().pop(n));
+    g.ask(g.round === 0 ? t().pop : null, n);
     const right = await answer(g, balloons, n);
     Sound.pop();
     right.classList.add('popped');
     burst(right);
     await g.wait(250);
     Sound.right();
-    await g.say(t().number(n));
+    await g.wait(380);
+    await g.say(t().number(n), CLEAR);
     await g.praise();
     return [n];
   },
@@ -491,7 +518,8 @@ const GAMES = {
       stock.append(box);
     }
     g.stage.append(yard);
-    g.ask(t().load(n));
+    const order = () => g.ask(t().load(n), n);
+    order();
 
     await new Promise(resolve => onPress(go, async () => {
       if (g.busy) return;
@@ -504,12 +532,14 @@ const GAMES = {
       misses++;
       Sound.oops();
       replay(lorry, 'wobble');
+      await g.wait(380);
       await g.say(t().loadWrong(have, n));
       if (misses >= 2) yard.querySelector('.ghosts').innerHTML = '<span class="ghost"></span>'.repeat(n);
-      g.ask(t().load(n));
+      order();
     }));
     Progress.record(n, misses === 0);
     Sound.right();
+    await g.wait(380);
     await g.say(t().count(n, 'crate'));
     Sound.honk();
     lorry.classList.add('drive-right');
@@ -532,7 +562,7 @@ const GAMES = {
     let turn = 0;
 
     const mark = () => slots.forEach((s, i) => s.classList.toggle('wanted', i === at));
-    const question = () => (at ? t().next : t().find(numbers[0]));
+    const question = () => (at ? g.ask(t().next) : g.ask(t().find, numbers[0]));
 
     await new Promise(resolve => {
       const place = async (node, index) => {
@@ -552,7 +582,7 @@ const GAMES = {
         await g.say(t().number(n));
         if (mine !== turn) return;
         if (at === length) resolve();
-        else g.ask(question());
+        else question();
       };
       const refuse = async (node, n) => {
         turn++;
@@ -560,12 +590,13 @@ const GAMES = {
         misses++;
         Sound.oops();
         replay(node, 'wobble');
+        await g.wait(380);
         await g.say(t().that(n));
         if (misses >= 2) {
           siding.querySelector(`[data-n="${numbers[at]}"]`)?.classList.add('glow');
           await g.say(t().look);
         }
-        g.ask(t().find(numbers[at]));
+        g.ask(t().find, numbers[at]);
       };
 
       shuffle(numbers).forEach(n => {
@@ -583,7 +614,7 @@ const GAMES = {
       });
       g.stage.append(view);
       mark();
-      g.ask(question());
+      question();
     });
 
     await g.wait(200);

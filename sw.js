@@ -2,7 +2,7 @@
 
 // Raise the version with every release, otherwise iPads keep the old files.
 const PREFIX = 'number-garage-';
-const CACHE = `${PREFIX}8`;
+const CACHE = `${PREFIX}9`;
 const FILES = [
   './', 'index.html', 'styles.css', 'art.js', 'progress.js', 'speech.js', 'drive.js', 'games.js', 'app.js',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'

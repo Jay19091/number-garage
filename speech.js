@@ -50,11 +50,11 @@ const TEXT = {
     howMany: id => `How many ${ITEMS[id].en[1]}?`,
     that: n => `That is ${NUMS.en[n]}.`,
     look: 'Look, here it is!',
-    trace: n => `Drive along the number ${NUMS.en[n]}!`,
-    pop: n => `Pop number ${NUMS.en[n]}!`,
+    trace: 'Drive along the number!',
+    pop: 'Listen, and pop the right balloon!',
     load: n => (n ? `Load ${enCount(n, 'crate')}!` : 'Zero crates! Just press go.'),
     loadWrong: (have, want) => `You have ${enCount(have, 'crate')}. We need ${NUMS.en[want]}.`,
-    find: n => `Find number ${NUMS.en[n]}!`,
+    find: 'Find the number!',
     next: 'What comes next?',
     praise: ['Great!', 'Super!', 'Well done!', 'Fantastic!', 'Yes!'],
     done: 'Hooray! You did it!',
@@ -68,7 +68,7 @@ const TEXT = {
       sound: 'Sound effects', voice: 'Voice', test: 'Test voice', on: 'On', off: 'Off',
       rangeHelp: 'Level 2 is always 11–20. Each game uses every number of its level once. If he stops early, it continues where he left off.',
       mic: 'Microphone',
-      micHelp: 'Only for “Talk and drive”: the car starts when it hears him. Without it, he taps the car. His voice is never saved or sent anywhere.',
+      micHelp: 'Only for “Talk and drive”: the car starts when it hears him. The microphone is on only while that game is open. Without it, he taps the car. His voice is never saved or sent anywhere.',
       micBlocked: 'The microphone is blocked. Allow it for this app in the iPad settings, then open the app again.',
       progress: 'Right first time', none: 'not played yet', of: (a, b) => `${a} of ${b}`,
       noVoice: 'No English voice was found. Add one in iPad Settings → Accessibility → Spoken Content → Voices.',
@@ -90,11 +90,11 @@ const TEXT = {
     howMany: id => `Wie viele ${ITEMS[id].de[1]} sind das?`,
     that: n => `Das ist ${die(n)}.`,
     look: 'Schau mal, hier ist sie!',
-    trace: n => `Fahre ${die(n)} nach!`,
-    pop: n => `Lass ${die(n)} platzen!`,
+    trace: 'Fahre die Zahl nach!',
+    pop: 'Hör gut zu und lass den richtigen Ballon platzen!',
     load: n => (n ? `Lade ${deCount(n, 'crate', einAccusative)} auf!` : 'Null Kisten! Drück einfach auf Los.'),
     loadWrong: (have, want) => `Du hast ${deCount(have, 'crate', einAccusative)}. Wir brauchen ${want === 1 ? 'eine' : NUMS.de[want]}.`,
-    find: n => `Finde ${die(n)}!`,
+    find: 'Finde die Zahl!',
     next: 'Was kommt als Nächstes?',
     praise: ['Super!', 'Toll gemacht!', 'Prima!', 'Klasse!', 'Ja, richtig!'],
     done: 'Hurra! Du hast es geschafft!',
@@ -108,7 +108,7 @@ const TEXT = {
       sound: 'Geräusche', voice: 'Stimme', test: 'Stimme testen', on: 'An', off: 'Aus',
       rangeHelp: 'Level 2 ist immer 11–20. Jedes Spiel nutzt jede Zahl des Levels genau einmal. Hört er früher auf, geht es dort weiter.',
       mic: 'Mikrofon',
-      micHelp: 'Nur für „Sprich und fahr los“: Das Auto fährt, wenn es ihn hört. Ohne Mikrofon tippt er auf das Auto. Seine Stimme wird nie gespeichert oder verschickt.',
+      micHelp: 'Nur für „Sprich und fahr los“: Das Auto fährt, wenn es ihn hört. Das Mikrofon ist nur an, solange dieses Spiel offen ist. Ohne Mikrofon tippt er auf das Auto. Seine Stimme wird nie gespeichert oder verschickt.',
       micBlocked: 'Das Mikrofon ist blockiert. Bitte in den iPad-Einstellungen für diese App erlauben und die App neu öffnen.',
       progress: 'Beim ersten Mal richtig', none: 'noch nicht gespielt', of: (a, b) => `${a} von ${b}`,
       noVoice: 'Keine deutsche Stimme gefunden. In den iPad-Einstellungen unter Bedienungshilfen → Gesprochene Inhalte → Stimmen hinzufügen.',
@@ -146,6 +146,19 @@ const Voice = {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   },
 
+  // Each part is [text, rate, pause before it]; anything said in between ends the sequence.
+  async sequence(parts) {
+    for (const [text, rate, pause = 0] of parts) {
+      const before = this.id;
+      if (pause) await new Promise(r => setTimeout(r, pause));
+      if (before !== this.id) return;
+      const spoken = this.say(text, rate);
+      const mine = this.id;
+      await spoken;
+      if (mine !== this.id) return;
+    }
+  },
+
   say(text, rate = 0.95) {
     this.stop();
     const id = this.id;
@@ -173,6 +186,11 @@ const Voice = {
 
 const Mic = {
   id: 0,
+  session: 0,
+  stream: null,
+  input: null,
+  meter: null,
+  opening: null,
   source: null,
   finish: null,
   floor: 0.006,
@@ -183,25 +201,60 @@ const Mic = {
     return Boolean(Progress.state.mic && !this.broken && Sound.ctx && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   },
 
+  // Opened before the number is announced and kept open, because switching on takes up to a second.
+  open() {
+    if (this.stream?.getTracks().some(track => track.readyState === 'live')) return Promise.resolve();
+    if (!this.opening) {
+      const attempt = this.connect().finally(() => { if (this.opening === attempt) this.opening = null; });
+      this.opening = attempt;
+    }
+    return this.opening;
+  },
+
+  async connect() {
+    const session = this.session;
+    // Safari refuses the microphone while the session is set to playback only.
+    if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (session !== this.session) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      this.stream = stream;
+      Sound.wake();
+      this.input = Sound.ctx.createMediaStreamSource(stream);
+      this.meter = Sound.ctx.createAnalyser();
+      this.meter.fftSize = 1024;
+      this.input.connect(this.meter);
+    } catch (error) {
+      this.broken = true;
+      if (error.name === 'NotAllowedError') this.blocked = true;
+      if (session === this.session) this.close();
+      throw error;
+    }
+  },
+
+  close() {
+    this.session++;
+    this.cancel();
+    this.input?.disconnect();
+    this.stream?.getTracks().forEach(track => track.stop());
+    this.stream = this.input = this.meter = this.opening = null;
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    Sound.wake();
+  },
+
   // Resolves with { recording } once he has spoken, or null if he stayed quiet.
   async listen({ onLive, onVoice, onLevel }) {
     const id = ++this.id;
-    const session = navigator.audioSession;
     const samples = new Float32Array(1024);
-    let stream = null;
-    let input = null;
     let timer = null;
-    // Safari refuses the microphone while the session is set to playback only.
-    if (session) session.type = 'play-and-record';
+    await this.open();
+    if (id !== this.id || !this.stream) return null;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (id !== this.id) return null;
-      Sound.wake();
-      input = Sound.ctx.createMediaStreamSource(stream);
-      const meter = Sound.ctx.createAnalyser();
-      meter.fftSize = samples.length;
-      input.connect(meter);
-      const recorder = new MediaRecorder(stream);
+      const meter = this.meter;
+      const recorder = new MediaRecorder(this.stream);
       const chunks = [];
       const stopped = new Promise(resolve => {
         recorder.ondataavailable = e => chunks.push(e.data);
@@ -230,25 +283,21 @@ const Mic = {
             onVoice();
           }
           onLevel(Math.min(1, volume / 0.2));
-          if (heardAt ? now - lastLoud > 550 || now - heardAt > 2500 : now - began > 5000) resolve();
+          if (heardAt ? now - lastLoud > 550 || now - heardAt > 2500 : now - began > 7000) resolve();
         }, 40);
       });
-      recorder.stop();
+      if (recorder.state !== 'inactive') recorder.stop();
       await stopped;
       if (id !== this.id || !heardAt) return null;
       const data = await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer();
       return { recording: await Sound.ctx.decodeAudioData(data).catch(() => null) };
     } catch (error) {
       this.broken = true;
-      if (error.name === 'NotAllowedError') this.blocked = true;
+      this.close();
       throw error;
     } finally {
       clearInterval(timer);
-      input?.disconnect();
-      stream?.getTracks().forEach(track => track.stop());
       if (id === this.id) this.finish = null;
-      if (session) session.type = 'playback';
-      Sound.wake();
     }
   },
 
@@ -314,8 +363,8 @@ const Sound = {
     osc.stop(at + length + 0.02);
   },
 
-  tap() { this.tone(520, 660, 0, 0.09); },
-  place() { this.tone(240, 130, 0, 0.14, 'triangle', 0.3); },
+  tap() { this.tone(520, 660, 0, 0.09, 'sine', 0.09); },
+  place() { this.tone(240, 130, 0, 0.12, 'triangle', 0.14); },
   pop() { this.tone(900, 90, 0, 0.13, 'square', 0.14); this.tone(1500, 300, 0, 0.07, 'triangle', 0.2); },
   oops() { this.tone(330, 220, 0, 0.16, 'triangle', 0.16); this.tone(260, 190, 0.15, 0.2, 'triangle', 0.16); },
   right() { this.tone(660, 660, 0, 0.13); this.tone(880, 880, 0.11, 0.24); },

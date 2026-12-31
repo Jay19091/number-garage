@@ -94,6 +94,11 @@ async function driveGame(g) {
   sign.innerHTML = digit(n);
   road.put('sign', road.offset + 1.1);
   await road.drive(road.sign - SIGN_STOP, () => 0.85, { stop: true });
+  const ready = async () => {
+    await g.visible();
+    if (Mic.available()) await g.alive(Mic.open().catch(() => {}));
+  };
+  await ready();
   if (opening) await g.say(Mic.available() ? t().driveHow : t().driveTap);
 
   let leaving = null;
@@ -145,13 +150,14 @@ async function driveGame(g) {
   let quiet = 0;
   let result = null;
   do {
+    await ready();
     view.classList.add('talking');
     replay(sign, 'hop');
-    await g.say(word, 0.8);
+    await g.say(word, CLEAR);
     view.classList.remove('talking');
     result = await turn();
     if (result === 'no-mic') await g.say(t().driveTap);
-    if (result === 'quiet') quiet++;
+    if (result === 'quiet' && !document.hidden) quiet++;
   } while (['again', 'no-mic'].includes(result) || (result === 'quiet' && quiet < 2));
 
   if (!leaving) {
